@@ -426,10 +426,12 @@ for (const control of document.querySelectorAll('#setup [name], #options-dialog 
  * iOS does not resize the page for its keyboard, it only says so here. */
 
 function fitViewport() {
-    const { height, offsetTop, scale } = window.visualViewport;
+    const { width, height, offsetTop, scale } = window.visualViewport;
     if (scale > 1.01) return;           /* pinch zoom, not a keyboard */
     $('quiz').style.height = `${height}px`;
     $('quiz').style.top = `${offsetTop}px`;
+    /* a phone on its side with the keyboard open: kana beside the input */
+    $('quiz').classList.toggle('flat', height < 260 && width > height * 1.5);
 }
 
 if (window.visualViewport) {
