@@ -112,11 +112,14 @@ legend, .field > span { padding: 0; margin-bottom: .35rem; color: var(--muted); 
 .segments input:checked + span { background: var(--accent); color: var(--on-accent); }
 .segments input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 2px; }
 
-#home nav { display: flex; gap: .5rem; }
-#home nav button { flex: 1 1 auto; padding-inline: .5rem; }
+#home nav { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
 
-/* room for the extra button on small phones */
-@media (max-height: 46rem) { h1 img { width: 11rem; } }
+/* small phones: fit everything without scrolling */
+@media (max-height: 46rem) {
+    h1 img { width: 9rem; }
+    #home header p { display: none; }
+    #home, #setup { gap: .75rem; }
+}
 
 /* ---- test ---- */
 
@@ -259,8 +262,13 @@ button.danger { background: var(--wrong); border-color: var(--wrong); color: var
 }
 #missed-list b, .kana-table b { font-size: 1.4rem; font-weight: 500; line-height: 1.25; white-space: nowrap; }
 
-#stats-dialog { width: min(34rem, calc(100vw - 1rem)); padding-bottom: 0; scroll-padding-bottom: 7rem; }
-#stats-kana, #stats-tables { display: grid; gap: 1rem; }
+dialog.wide { width: min(34rem, calc(100vw - 1rem)); padding-bottom: 0; scroll-padding-bottom: 7rem; }
+#stats-kana, #stats-tables, #chart-tables { display: grid; gap: 1.25rem; }
+:is(#stats-tables, #chart-tables) h3 { margin-bottom: .4rem; color: var(--muted); font-size: .9rem; font-weight: 500; }
+#chart-tables button { font-size: .95rem; }
+#chart-tables b { font-size: min(1.75rem, 7.5vw); }
+#chart-dialog:has([value=both]:checked) #chart-tables b { font-size: min(1.4rem, 4.6vw); }
+#chart-tables .pressed { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .hint { color: var(--muted); font-size: .9rem; }
 .kana-table { display: grid; grid-template-columns: repeat(var(--columns), 1fr); gap: .375rem; }
 .kana-table button { min-width: 0; }
@@ -280,6 +288,7 @@ button.danger { background: var(--wrong); border-color: var(--wrong); color: var
 
 /* stays in view while the table scrolls */
 .footer { position: sticky; bottom: 0; display: grid; gap: .5rem; padding: .5rem 0 1.25rem; background: var(--ground); }
+#chart-detail { min-height: 1.45em; text-align: center; font-size: 1.15rem; }
 #stats-detail { min-height: 1.45em; text-align: center; }
 
 .result > div { grid-template-columns: 1fr auto; font-variant-numeric: tabular-nums; }

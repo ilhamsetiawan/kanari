@@ -262,6 +262,27 @@ const tests = {
         assert.equal(await visible('start-weak'), false);
     },
 
+    async 'kana chart: all kana, sound, both scripts'() {
+        await openWith({ lang: 'en', kanaMode: 'mixed' });
+        await run(`(() => {
+            window.played = [];
+            const { start } = AudioBufferSourceNode.prototype;
+            AudioBufferSourceNode.prototype.start = function () { played.push(this.buffer.duration); start.call(this); };
+        })()`);
+        await press('c');
+        assert.ok(await visible('chart-dialog'));
+        const signs = (view) => run(`(() => {
+            document.querySelector('[name=chartView][value=${view}]').click();
+            return [...document.querySelectorAll('#chart-tables button b')].map((b) => b.textContent);
+        })()`);
+        assert.deepEqual(await signs('hiragana'), KANA.map((kana) => kana[1]));
+        assert.deepEqual(await signs('katakana'), KANA.map((kana) => kana[2]));
+        assert.deepEqual(await signs('both'), KANA.map((kana) => `${kana[1]} ${kana[2]}`));
+        await click('#chart-tables button');
+        assert.equal(await text('chart-detail'), 'あ ア · a');
+        await until(() => run('played.length === 1'));
+    },
+
     async 'options survive a reload'() {
         await openWith({});
         for (const [name, value] of [['theme', 'dark'], ['lang', 'id'], ['voice', 'wrong']]) {

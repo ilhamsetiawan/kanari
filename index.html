@@ -53,6 +53,7 @@
   </form>
 
   <nav>
+    <button type="button" id="open-chart" data-i18n="chart"></button>
     <button type="button" id="open-stats" data-i18n="statistics"></button>
     <button type="button" id="open-options" data-i18n="options"></button>
     <button type="button" id="open-about" data-i18n="about"></button>
@@ -164,7 +165,23 @@
   </form>
 </dialog>
 
-<dialog id="stats-dialog" aria-labelledby="stats-title">
+<dialog id="chart-dialog" class="wide" aria-labelledby="chart-title">
+  <form method="dialog">
+    <h2 id="chart-title" tabindex="-1" autofocus data-i18n="chart"></h2>
+    <div class="segments">
+      <label><input type="radio" name="chartView" value="hiragana" checked><span data-i18n="hiragana"></span></label>
+      <label><input type="radio" name="chartView" value="katakana"><span data-i18n="katakana"></span></label>
+      <label><input type="radio" name="chartView" value="both"><span data-i18n="both"></span></label>
+    </div>
+    <div id="chart-tables"></div>
+    <div class="footer">
+      <p id="chart-detail" role="status"></p>
+      <div class="actions"><button class="primary" data-i18n="close"></button></div>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="stats-dialog" class="wide" aria-labelledby="stats-title">
   <form method="dialog">
     <h2 id="stats-title" tabindex="-1" autofocus data-i18n="statistics"></h2>
     <div class="segments">
@@ -205,7 +222,7 @@
 <dialog id="about-dialog" aria-labelledby="about-title">
   <form method="dialog">
     <h2 id="about-title" tabindex="-1" autofocus>Kanatest</h2>
-    <p id="about-version"><span data-i18n="version"></span> 0.2.1</p>
+    <p id="about-version"><span data-i18n="version"></span> 0.3.0</p>
     <p data-i18n="aboutText"></p>
     <h3 data-i18n="credits"></h3>
     <dl>
@@ -223,7 +240,7 @@
         <div><dt><kbd>1</kbd> – <kbd>6</kbd></dt><dd data-i18n="keyNumbers"></dd></div>
         <div><dt><kbd>Space</kbd></dt><dd data-i18n="keySpace"></dd></div>
         <div><dt><kbd>Esc</kbd></dt><dd data-i18n="keyEsc"></dd></div>
-        <div><dt><kbd>S</kbd> <kbd>O</kbd> <kbd>A</kbd></dt><dd data-i18n="keyLetters"></dd></div>
+        <div><dt><kbd>C</kbd> <kbd>S</kbd> <kbd>O</kbd> <kbd>A</kbd></dt><dd data-i18n="keyLetters"></dd></div>
       </dl>
     </div>
     <div class="actions"><button class="primary" data-i18n="close"></button></div>

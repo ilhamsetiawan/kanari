@@ -34,11 +34,12 @@ The offline cache is off on localhost; open <http://localhost:8000/?sw> to try i
 - Hiragana, katakana or both; 14 kana sets
 - Typing the reading, or picking the kana (Reverse mode)
 - Sound effects and pronunciation
+- Kana chart with sound
 - Statistics per kana, list of past tests, and a test of the kana you often get wrong
 - English and Indonesian interface; light and dark theme
 - Installable, works offline after the first visit (needs HTTPS)
 
-Not ported yet: statistics graph, kana chart, user-defined lessons.
+Not ported yet: statistics graph, user-defined lessons.
 
 One intended difference from the desktop program: capitals and spaces in an answer are
 ignored, because phone keyboards add them on their own.

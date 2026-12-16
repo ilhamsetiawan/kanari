@@ -417,6 +417,7 @@ document.addEventListener('keydown', (event) => {
             if (key === 'o') openDialog('options-dialog');
             if (key === 'a') openDialog('about-dialog');
             if (key === 's') openStats();
+            if (key === 'c') openChart();
         }
         return;
     }
@@ -450,18 +451,9 @@ document.addEventListener('keydown', (event) => {
 });
 
 /*--------------------------------------------------------------------*/
-/* statistics */
+/* kana in buttons and tables */
 
-/* 100% only for a perfect result, not for 207 out of 208 */
-const percent = (share) => `${share < 1 ? Math.min(99, Math.round(share * 100)) : 100}%`;
-
-function showWeakCount() {
-    const count = weakKana(loadStats(), settings.kanaMode).length;
-    $('start-weak').hidden = count === 0;
-    $('start-weak').textContent = t('practiceWeak', Math.min(count, MAX_WEAK));
-}
-
-/* A kana with a note below it; pressing it plays its sound. */
+/* A kana with notes below it; pressing it plays its sound. */
 function kanaButton(number, ...notes) {
     const button = document.createElement('button');
     const sign = document.createElement('b');
@@ -484,6 +476,65 @@ function playPressed(event) {
     unlockAudio();
     playKana(kanaIndex(Number(button.dataset.number)));
     return Number(button.dataset.number);
+}
+
+/* All kana in their usual order; cell makes the button for a kana index. */
+const kanaTables = (cell) => KANA_TABLES.map(({ name, columns, kanas }) => {
+    const section = document.createElement('section');
+    const title = document.createElement('h3');
+    const table = document.createElement('div');
+
+    title.textContent = t(name);
+    table.className = 'kana-table';
+    table.style.setProperty('--columns', columns);
+    table.append(...kanas.map((kana) => (kana === null ? document.createElement('i') : cell(kana))));
+    section.append(title, table);
+    return section;
+});
+
+/*--------------------------------------------------------------------*/
+/* kana chart */
+
+function showChart() {
+    const view = document.querySelector('[name=chartView]:checked').value;
+
+    $('chart-detail').textContent = t('chartHint');
+    $('chart-tables').replaceChildren(...kanaTables((kana) => {
+        const button = kanaButton(view === 'katakana' ? kana + KATAKANA_OFFSET : kana, readings(kana).join(', '));
+        if (view === 'both') button.firstChild.textContent += ` ${kanaSign(kana + KATAKANA_OFFSET)}`;
+        return button;
+    }));
+}
+
+function openChart() {
+    const view = settings.kanaMode === 'mixed' ? 'both' : settings.kanaMode;
+    document.querySelector(`[name=chartView][value=${view}]`).checked = true;
+    showChart();
+    openDialog('chart-dialog');
+}
+
+$('open-chart').addEventListener('click', openChart);
+for (const radio of document.querySelectorAll('[name=chartView]')) radio.addEventListener('change', showChart);
+
+$('chart-tables').addEventListener('click', (event) => {
+    const number = playPressed(event);
+    if (number === null) return;
+    const kana = kanaIndex(number);
+    $('chart-tables').querySelector('.pressed')?.classList.remove('pressed');
+    event.target.closest('button').classList.add('pressed');
+    $('chart-detail').textContent = `${kanaSign(kana)} ${kanaSign(kana + KATAKANA_OFFSET)} · ${readings(kana).join(', ')}`;
+});
+
+/*--------------------------------------------------------------------*/
+/* statistics */
+
+/* 100% only for a perfect result, not for 207 out of 208 */
+const percent = (share) => `${share < 1 ? Math.min(99, Math.round(share * 100)) : 100}%`;
+
+function showWeakCount() {
+    const count = weakKana(loadStats(), settings.kanaMode).length;
+    $('start-weak').hidden = count === 0;
+    $('start-weak').textContent = t('practiceWeak', Math.min(count, MAX_WEAK));
 }
 
 function kanaCell(stats, number) {
@@ -528,14 +579,7 @@ function showStats() {
     }
 
     const offset = view === 'katakana' ? KATAKANA_OFFSET : 0;
-    $('stats-tables').replaceChildren(...KANA_TABLES.map(({ columns, kanas }) => {
-        const table = document.createElement('div');
-        table.className = 'kana-table';
-        table.style.setProperty('--columns', columns);
-        table.append(...kanas.map((kana) =>
-            (kana === null ? document.createElement('i') : kanaCell(stats, kana + offset))));
-        return table;
-    }));
+    $('stats-tables').replaceChildren(...kanaTables((kana) => kanaCell(stats, kana + offset)));
 }
 
 function openStats() {
