@@ -7,7 +7,7 @@
  */
 
 :root {
-    color-scheme: light dark;
+    color-scheme: light;
     --ground: #e9ecdc;
     --surface: #f8f9f1;
     --line: #b9c0a2;
@@ -20,18 +20,18 @@
     --kana-font: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Noto Sans CJK JP", "Yu Gothic", "Meiryo", sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
-    :root {
-        --ground: #16211b;
-        --surface: #203028;
-        --line: #4a5f51;
-        --ink: #edf0df;
-        --muted: #a9b69f;
-        --accent: #b9c77a;
-        --on-accent: #16211b;
-        --right: #93d29b;
-        --wrong: #ff9b85;
-    }
+/* data-theme is set by js/theme.js */
+:root[data-theme=dark] {
+    color-scheme: dark;
+    --ground: #16211b;
+    --surface: #203028;
+    --line: #4a5f51;
+    --ink: #edf0df;
+    --muted: #a9b69f;
+    --accent: #b9c77a;
+    --on-accent: #16211b;
+    --right: #93d29b;
+    --wrong: #ff9b85;
 }
 
 * { box-sizing: border-box; }
@@ -98,6 +98,7 @@ legend, .field > span { padding: 0; margin-bottom: .35rem; color: var(--muted); 
 
 .field { display: grid; }
 .field select { width: 100%; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
 
 .segments { display: flex; border: 1px solid var(--line); border-radius: .5rem; background: var(--surface); }
 .segments label { position: relative; flex: 1 1 0; min-width: 0; cursor: pointer; }

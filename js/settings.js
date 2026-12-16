@@ -25,6 +25,7 @@ const STORAGE_KEY = 'kanatest.settings';
 
 const DEFAULTS = {
     lang: '',               /* '' = follow the browser */
+    theme: '',              /* '' = follow the device; also read by theme.js */
     kanaMode: 'hiragana',
     testMode: 'normal',
     kanaSet: '0',
@@ -36,6 +37,7 @@ const DEFAULTS = {
 
 const ALLOWED = {
     lang: ['', 'en', 'id'],
+    theme: ['', 'light', 'dark'],
     kanaMode: ['hiragana', 'katakana', 'mixed'],
     testMode: ['normal', 'reverse'],
     kanaSet: KANA_SETS.map((_, i) => String(i)),

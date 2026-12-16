@@ -417,6 +417,7 @@ for (const control of document.querySelectorAll('#setup [name], #options-dialog 
     control.addEventListener('change', () => {
         setSetting(control.name, control.value);
         if (control.name === 'lang') translatePage();
+        if (control.name === 'theme') window.setTheme(control.value);
     });
 }
 

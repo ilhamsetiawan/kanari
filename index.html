@@ -11,8 +11,8 @@
 <title>Kanatest</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="description" content="Japanese kana flashcards: practise hiragana and katakana in the browser.">
-<meta name="theme-color" content="#e9ecdc" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#16211b" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#e9ecdc">
+<script src="js/theme.js"></script>
 <link rel="icon" href="assets/icons/kanatest.svg" type="image/svg+xml">
 <link rel="icon" href="assets/icons/kanatest.png" type="image/png" sizes="48x48">
 <link rel="apple-touch-icon" href="assets/icons/app-180.png">
@@ -112,12 +112,20 @@
         <option value="wrong" data-i18n="voiceWrong"></option>
         <option value="always" data-i18n="voiceAlways"></option>
       </select></label>
-    <label class="field"><span data-i18n="language"></span>
+    <div class="pair">
+      <label class="field"><span data-i18n="theme"></span>
+      <select name="theme">
+        <option value="" data-i18n="themeAuto"></option>
+        <option value="light" data-i18n="themeLight"></option>
+        <option value="dark" data-i18n="themeDark"></option>
+      </select></label>
+      <label class="field"><span data-i18n="language"></span>
       <select name="lang">
         <option value="" data-i18n="langAuto"></option>
         <option value="en" lang="en">English</option>
-        <option value="id" lang="id">Bahasa Indonesia</option>
+        <option value="id" lang="id">Indonesia</option>
       </select></label>
+    </div>
     <div class="actions"><button class="primary" data-i18n="close"></button></div>
   </form>
 </dialog>
