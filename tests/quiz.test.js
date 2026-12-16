@@ -155,10 +155,13 @@ test('を can be typed as wo or o', () => {
     for (const text of ['wo', 'o']) assert.equal(quizOf({ kanas: [wo] }).answerText(text), true, text);
 });
 
-test('は and へ do not sound like わ and え', () => {
-    const clip = (index) => readFileSync(new URL(`../assets/kana/${String(index).padStart(3, '0')}.mp3`, import.meta.url));
-    assert.ok(!clip(25).equals(clip(43)));
-    assert.ok(!clip(28).equals(clip(3)));
+test('every kana has a sound of its own, except ず and づ', () => {
+    const clips = new Map();
+    KANA.forEach(([, hiragana], i) => {
+        const clip = readFileSync(new URL(`../assets/kana/${String(i).padStart(3, '0')}.mp3`, import.meta.url), 'base64');
+        clips.set(clip, (clips.get(clip) ?? '') + hiragana);
+    });
+    assert.deepEqual([...clips.values()].filter((signs) => signs === 'ずづ' || !KANA.some(([, hiragana]) => hiragana === signs)), ['ずづ']);
 });
 
 test('both languages have the same texts, and the page uses no others', () => {
