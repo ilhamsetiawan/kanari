@@ -45,15 +45,21 @@ export function shuffle(items, random = Math.random) {
     return result;
 }
 
-export class Quiz {
-    /* kanas: kana indexes; kanaMode: hiragana | katakana | mixed;
-     * repeat: none | wrong | all */
-    constructor({ kanas, kanaMode, repeat, random = Math.random }) {
-        const katakana = kanas.map((k) => k + KATAKANA_OFFSET);
+/* kana indexes -> questions; kanaMode: hiragana | katakana | mixed */
+export function questionPool(kanas, kanaMode) {
+    const katakana = kanas.map((k) => k + KATAKANA_OFFSET);
+    return kanaMode === 'hiragana' ? [...kanas]
+        : kanaMode === 'katakana' ? katakana
+        : [...kanas, ...katakana];
+}
 
-        this.pool = kanaMode === 'hiragana' ? [...kanas]
-            : kanaMode === 'katakana' ? katakana
-            : [...kanas, ...katakana];
+export class Quiz {
+    /* pool: the questions; choicePool: where the wrong choices come from;
+     * repeat: none | wrong | all */
+    constructor({ pool, choicePool = pool, repeat, random = Math.random }) {
+        this.pool = [...pool];
+        this.choicePool = [...choicePool];
+        this.missed = new Set();        /* answered wrong at least once */
         this.repeat = repeat;
         this.random = random;
         this.position = 0;
@@ -84,6 +90,7 @@ export class Quiz {
             this.solved[this.position] = true;
         } else {
             this.wrong++;
+            this.missed.add(this.current);
         }
         return correct;
     }
@@ -123,7 +130,7 @@ export class Quiz {
 
     /* Reverse mode: up to MAX_CHOICES distinct kana, the right one included. */
     choices() {
-        const picked = shuffle(this.pool, this.random).slice(0, MAX_CHOICES);
+        const picked = shuffle(this.choicePool, this.random).slice(0, MAX_CHOICES);
         if (!picked.includes(this.current)) {
             picked[Math.floor(this.random() * picked.length)] = this.current;
         }

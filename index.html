@@ -49,9 +49,11 @@
     <label class="field"><span data-i18n="kanaSet"></span><select name="kanaSet"></select></label>
 
     <button class="primary" type="submit" data-i18n="start"></button>
+    <button type="button" id="start-weak" hidden></button>
   </form>
 
   <nav>
+    <button type="button" id="open-stats" data-i18n="statistics"></button>
     <button type="button" id="open-options" data-i18n="options"></button>
     <button type="button" id="open-about" data-i18n="about"></button>
   </nav>
@@ -150,16 +152,59 @@
       <div><dt data-i18n="wrongAnswers"></dt><dd id="result-wrong"></dd></div>
       <div><dt data-i18n="time"></dt><dd id="result-time"></dd></div>
     </dl>
+    <div id="result-missed">
+      <h3 data-i18n="missed"></h3>
+      <div id="missed-list"></div>
+    </div>
     <div class="actions">
+      <button value="retry" id="result-retry" data-i18n="retry"></button>
       <button value="again" data-i18n="again"></button>
       <button value="close" class="primary" autofocus data-i18n="close"></button>
     </div>
   </form>
 </dialog>
 
+<dialog id="stats-dialog" aria-labelledby="stats-title">
+  <form method="dialog">
+    <h2 id="stats-title" tabindex="-1" autofocus data-i18n="statistics"></h2>
+    <div class="segments">
+      <label><input type="radio" name="statsView" value="hiragana" checked><span data-i18n="hiragana"></span></label>
+      <label><input type="radio" name="statsView" value="katakana"><span data-i18n="katakana"></span></label>
+      <label><input type="radio" name="statsView" value="tests"><span data-i18n="tests"></span></label>
+    </div>
+    <p id="stats-empty" data-i18n="statsEmpty"></p>
+    <div id="stats-kana">
+      <p class="hint" data-i18n="statsHint"></p>
+      <div id="stats-tables"></div>
+    </div>
+    <div id="stats-tests">
+      <p id="tests-none" data-i18n="testsNone"></p>
+      <ul id="tests-list"></ul>
+    </div>
+    <button type="button" id="stats-reset" data-i18n="resetStats"></button>
+    <div class="footer">
+      <p id="stats-detail" role="status"></p>
+      <div class="actions">
+        <button class="primary" data-i18n="close"></button>
+      </div>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="reset-dialog" aria-labelledby="reset-title">
+  <form method="dialog">
+    <h2 id="reset-title" data-i18n="resetQuestion"></h2>
+    <p data-i18n="resetText"></p>
+    <div class="actions">
+      <button value="no" autofocus data-i18n="cancel"></button>
+      <button value="yes" class="danger" data-i18n="resetYes"></button>
+    </div>
+  </form>
+</dialog>
+
 <dialog id="about-dialog" aria-labelledby="about-title">
   <form method="dialog">
-    <h2 id="about-title" tabindex="-1" autofocus>Kanatest Web 0.1.0</h2>
+    <h2 id="about-title" tabindex="-1" autofocus>Kanatest Web 0.2.0</h2>
     <p data-i18n="aboutText"></p>
     <h3 data-i18n="credits"></h3>
     <dl>
@@ -176,7 +221,7 @@
         <div><dt><kbd>Enter</kbd></dt><dd data-i18n="keyEnter"></dd></div>
         <div><dt><kbd>Space</kbd></dt><dd data-i18n="keySpace"></dd></div>
         <div><dt><kbd>Esc</kbd></dt><dd data-i18n="keyEsc"></dd></div>
-        <div><dt><kbd>O</kbd> <kbd>A</kbd></dt><dd data-i18n="keyLetters"></dd></div>
+        <div><dt><kbd>S</kbd> <kbd>O</kbd> <kbd>A</kbd></dt><dd data-i18n="keyLetters"></dd></div>
       </dl>
     </div>
     <div class="actions"><button class="primary" data-i18n="close"></button></div>

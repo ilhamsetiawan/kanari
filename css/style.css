@@ -112,8 +112,11 @@ legend, .field > span { padding: 0; margin-bottom: .35rem; color: var(--muted); 
 .segments input:checked + span { background: var(--accent); color: var(--on-accent); }
 .segments input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 2px; }
 
-#home nav { display: flex; gap: .75rem; }
-#home nav button { flex: 1; }
+#home nav { display: flex; gap: .5rem; }
+#home nav button { flex: 1 1 auto; padding-inline: .5rem; }
+
+/* room for the extra button on small phones */
+@media (max-height: 46rem) { h1 img { width: 11rem; } }
 
 /* ---- test ---- */
 
@@ -227,6 +230,41 @@ dialog dd { min-width: 0; overflow-wrap: anywhere; }
 
 .actions { display: flex; flex-wrap: wrap; gap: .75rem; }
 .actions button { flex: 1 1 8rem; }
+
+button.danger { background: var(--wrong); border-color: var(--wrong); color: var(--ground); font-weight: 600; }
+
+#result-missed { display: grid; gap: .5rem; }
+#missed-list { display: flex; flex-wrap: wrap; gap: .375rem; max-height: 11rem; overflow: auto; }
+
+#missed-list button, .kana-table button {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    min-width: 3.5rem; padding: .3rem .2rem;
+    font-size: .8rem; line-height: 1.3; font-variant-numeric: tabular-nums;
+}
+#missed-list b, .kana-table b { font-size: 1.4rem; font-weight: 500; line-height: 1.25; white-space: nowrap; }
+
+#stats-dialog { width: min(34rem, calc(100vw - 1rem)); padding-bottom: 0; scroll-padding-bottom: 7rem; }
+#stats-kana, #stats-tables { display: grid; gap: 1rem; }
+.hint { color: var(--muted); font-size: .9rem; }
+.kana-table { display: grid; grid-template-columns: repeat(var(--columns), 1fr); gap: .375rem; }
+.kana-table button { min-width: 0; }
+.kana-table .unasked { background: none; color: var(--muted); }
+.kana-table .weak { border: 2px solid var(--wrong); }
+.kana-table .weak span:last-child { color: var(--wrong); font-weight: 700; }
+.kana-table .good { border-color: var(--right); }
+.kana-table .good span:last-child { color: var(--right); font-weight: 600; }
+
+#tests-list { display: grid; margin: 0; padding: 0; list-style: none; }
+#tests-list li { display: grid; grid-template-columns: 3.5rem 1fr; column-gap: .75rem; padding: .6rem 0; border-top: 1px solid var(--line); }
+#tests-list li:first-child { border-top: 0; }
+#tests-list b { grid-row: span 2; align-self: center; font-size: 1.15rem; text-align: right; font-variant-numeric: tabular-nums; }
+#tests-list small { color: var(--muted); font-size: .85rem; }
+
+#stats-reset { justify-self: center; color: var(--wrong); }
+
+/* stays in view while the table scrolls */
+.footer { position: sticky; bottom: 0; display: grid; gap: .5rem; padding: .5rem 0 1.25rem; background: var(--ground); }
+#stats-detail { min-height: 1.45em; text-align: center; }
 
 .result > div { grid-template-columns: 1fr auto; font-variant-numeric: tabular-nums; }
 .result .score { align-items: baseline; }

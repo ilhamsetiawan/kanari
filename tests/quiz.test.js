@@ -22,13 +22,15 @@ import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 import { TEXTS } from '../js/i18n.js';
-import { KANA, KANA_SETS } from '../js/kana.js';
-import { KATAKANA_OFFSET, MAX_CHOICES, Quiz, normalizeAnswer, readings } from '../js/quiz.js';
+import { KANA, KANA_SETS, KANA_TABLES } from '../js/kana.js';
+import { KATAKANA_OFFSET, MAX_CHOICES, Quiz, normalizeAnswer, questionPool, readings } from '../js/quiz.js';
 import { sanitize } from '../js/settings.js';
+import { addAnswer, knownKana, recentScore, sanitizeStats, weakKana } from '../js/stats.js';
 import { generate } from '../tools/update-sw.js';
 
 const sorted = (list) => [...list].sort((a, b) => a - b);
-const quizOf = (options) => new Quiz({ kanas: [0, 1, 2], kanaMode: 'hiragana', repeat: 'none', ...options });
+const quizOf = ({ kanas = [0, 1, 2], kanaMode = 'hiragana', ...options } = {}) =>
+    new Quiz({ pool: questionPool(kanas, kanaMode), repeat: 'none', ...options });
 const answerRight = (quiz) => quiz.answerText(readings(quiz.current)[0]);
 
 /* Only where the desktop sources are next to this folder. */
@@ -145,4 +147,61 @@ test('sw.js is up to date (if not: npm run build)', () => {
 test('damaged stored options fall back to the defaults', () => {
     assert.deepEqual(sanitize(null), sanitize({ kanaSet: '99', voice: 5, junk: 1 }));
     assert.equal(sanitize({ voice: 'off' }).voice, 'off');
+});
+
+test('the tables show every kana once', () => {
+    const shown = KANA_TABLES.flatMap(({ kanas }) => kanas).filter((kana) => kana !== null);
+    assert.deepEqual(shown, KANA_SETS[0].kanas);
+});
+
+test('missed questions are remembered once', () => {
+    const quiz = quizOf({ repeat: 'wrong' });
+    const first = quiz.current;
+    quiz.answerText('x');
+    quiz.answerText('x');
+    quiz.advance();
+    answerRight(quiz);
+    assert.deepEqual([...quiz.missed], [first]);
+});
+
+test('wrong choices can come from a larger pool', () => {
+    const choices = quizOf({ kanas: [3], choicePool: KANA_SETS[1].kanas }).choices();
+    assert.equal(choices.length, MAX_CHOICES);
+    assert.ok(choices.includes(3));
+});
+
+test('weak kana: worst first, by kind, forgotten after enough right answers', () => {
+    const stats = sanitizeStats(null);
+    const answers = (number, text) => [...text].forEach((a) => addAnswer(stats, number, a === '1'));
+    answers(0, '1111');
+    answers(1, '10');
+    answers(2, '0');
+    answers(KATAKANA_OFFSET, '0');
+    assert.deepEqual(weakKana(stats, 'hiragana'), [2, 1]);
+    assert.deepEqual(weakKana(stats, 'katakana'), [KATAKANA_OFFSET]);
+    assert.equal(weakKana(stats, 'mixed').length, 3);
+    assert.equal(knownKana(stats, 'hiragana').length, 3);
+
+    answers(2, '111');
+    assert.ok(weakKana(stats, 'hiragana').includes(2));
+    answers(2, '1');
+    assert.ok(!weakKana(stats, 'hiragana').includes(2));
+
+    answers(1, '0000000000' + '1111111111');
+    assert.equal(recentScore(stats, 1), 1);
+    assert.deepEqual(stats.kana[1].slice(0, 2), [22, 11]);
+    assert.equal(recentScore(stats, 50), null);
+});
+
+test('damaged statistics are dropped, good ones kept', () => {
+    const good = { date: 1, set: '0', kanaMode: 'mixed', testMode: 'normal', total: 5, right: 4, seconds: 9 };
+    const stats = sanitizeStats({
+        kana: { 5: [3, 2, '110'], 1005: [1, 1, '1'], 104: [1, 1, '1'], 2000: [1, 1, '1'], x: [1, 1, '1'], 6: [1, 2, '1'], 7: 'no', 8: [1, 1, '<b>'] },
+        tests: [good, null, { ...good, total: 0 }, { ...good, right: 9 }, { ...good, kanaMode: undefined }, 'x'],
+    });
+    assert.deepEqual(Object.keys(stats.kana), ['5', '1005']);
+    assert.deepEqual(stats.tests, [good]);
+    for (const junk of [null, 1, 'x', [], { kana: 1, tests: 1 }]) {
+        assert.deepEqual(sanitizeStats(junk), { kana: {}, tests: [] });
+    }
 });

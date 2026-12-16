@@ -60,6 +60,14 @@ export const KANA = [
 const range = (first, last) =>
     Array.from({ length: last - first + 1 }, (_, i) => first + i);
 
+/* Table layout: five columns (a i u e o), or three for the ya-yu-yo sounds.
+ * null is an empty place. */
+export const KANA_TABLES = [
+    { columns: 5, kanas: [...range(0, 35), null, 36, null, 37, ...range(38, 43), null, null, null, 44, 45] },
+    { columns: 5, kanas: range(46, 70) },
+    { columns: 3, kanas: range(71, 103) },
+];
+
 /* names are translated through i18n.js */
 export const KANA_SETS = [
     { name: 'All kanas', kanas: range(0, 103) },

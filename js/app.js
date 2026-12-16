@@ -19,10 +19,15 @@
 
 /* User interface and test flow. Ported from src/gui.c. */
 
-import { KANA_SETS } from './kana.js';
-import { Quiz, isKatakana, kanaIndex, kanaSign, normalizeAnswer, readings } from './quiz.js';
+import { KANA_SETS, KANA_TABLES } from './kana.js';
+import {
+    KATAKANA_OFFSET, MAX_CHOICES, Quiz, isKatakana, kanaIndex, kanaSign, normalizeAnswer, questionPool, readings,
+} from './quiz.js';
 import { playEffect, playKana, preload, stopKana, unlockAudio } from './audio.js';
 import { setSetting, settings } from './settings.js';
+import {
+    isWeak, knownKana, loadStats, recentScore, recordAnswer, recordTest, resetStats, weakKana,
+} from './stats.js';
 import { setLanguage, t } from './i18n.js';
 
 const $ = (id) => document.getElementById(id);
@@ -34,8 +39,12 @@ const VOICE_HOLD = 900;
 /* after a correct answer, with pronunciation */
 const CONFIRM_VOICE_DELAY = 200;
 const CONFIRM_TIME = 900;
+/* practising weak kana should not take forever */
+const MAX_WEAK = 20;
 
 let quiz = null;                /* null = no test running */
+let plan = null;                /* what the current or last test asks */
+let lastMissed = new Set();     /* wrong answers of the last test */
 let waiting = null;             /* null | 'confirm' | 'timeout' | 'key' */
 let waitTimer = 0;
 let voiceTimer = 0;
@@ -63,6 +72,10 @@ const minSec = () => {
     return [Math.floor(seconds / 60), seconds % 60];
 };
 
+const duration = (seconds) => (seconds < 60
+    ? t('sec', seconds)
+    : t('minSec', Math.floor(seconds / 60), seconds % 60));
+
 function showTime() {
     $('timer').textContent = minSec().map((n) => String(n).padStart(2, '0')).join(':');
 }
@@ -87,6 +100,7 @@ function translatePage() {
     const sets = document.querySelector('[name=kanaSet]');
     sets.replaceChildren(...KANA_SETS.map(({ name }, i) => new Option(t(name), i)));
     sets.value = settings.kanaSet;
+    showWeakCount();
 }
 
 function showSign(text, isKana) {
@@ -135,13 +149,31 @@ function showAnswer(number) {
 /*--------------------------------------------------------------------*/
 /* test flow */
 
-function startTest() {
-    const { kanas } = KANA_SETS[settings.kanaSet];
+/* A plan: { pool, choicePool, set }; set names it in the history. */
+
+const setPlan = () => {
+    const pool = questionPool(KANA_SETS[settings.kanaSet].kanas, settings.kanaMode);
+    return { pool, choicePool: pool, set: settings.kanaSet };
+};
+
+function weakPlan() {
+    const stats = loadStats();
+    const known = knownKana(stats, settings.kanaMode);
+    return {
+        pool: weakKana(stats, settings.kanaMode).slice(0, MAX_WEAK),
+        choicePool: known.length >= MAX_CHOICES ? known : questionPool(KANA_SETS[0].kanas, settings.kanaMode),
+        set: 'weak',
+    };
+}
+
+function startTest(newPlan) {
+    if (newPlan.pool.length === 0) return;
+    plan = newPlan;
 
     unlockAudio();
-    preload(kanas);
+    preload(plan.pool.map(kanaIndex));
 
-    quiz = new Quiz({ kanas, kanaMode: settings.kanaMode, repeat: settings.repeat });
+    quiz = new Quiz({ ...plan, repeat: settings.repeat });
     lastKana = -1;
     $('replay').disabled = true;
     $('answer').value = '';
@@ -157,7 +189,7 @@ function startTest() {
 
 /* back to the first screen, optionally with the summary */
 function endTest(withSummary) {
-    const { answered, right, wrong } = quiz;
+    const { answered, right, wrong, missed } = quiz;
 
     cancelWait();
     clearTimeout(voiceTimer);
@@ -167,6 +199,7 @@ function endTest(withSummary) {
     $('quiz').hidden = true;
     $('home').hidden = false;
     if ($('stop-dialog').open) $('stop-dialog').close('no');
+    showWeakCount();
 
     if (!withSummary || answered === 0) {
         stopKana();
@@ -178,7 +211,19 @@ function endTest(withSummary) {
     $('result-total').textContent = answered;
     $('result-right').textContent = right;
     $('result-wrong').textContent = wrong;
-    $('result-time').textContent = t('minSec', minutes, seconds);
+    $('result-time').textContent = duration(minutes * 60 + seconds);
+    lastMissed = missed;
+    $('result-missed').hidden = $('result-retry').hidden = missed.size === 0;
+    $('missed-list').replaceChildren(...[...missed].map((number) => kanaButton(number, readings(number).join(', '))));
+    recordTest({
+        date: Date.now(),
+        set: plan.set,
+        kanaMode: settings.kanaMode,
+        testMode: settings.testMode,
+        total: answered,
+        right,
+        seconds: minutes * 60 + seconds,
+    });
     openDialog('result-dialog');
 }
 
@@ -252,6 +297,7 @@ function submitText() {
 
     const number = quiz.current;
     const correct = quiz.answerText(given);
+    recordAnswer(number, correct);
     $('answer').value = '';
     afterAnswer(correct, number, given);
 }
@@ -260,6 +306,7 @@ function submitChoice(button) {
     const number = quiz.current;
     const chosen = Number(button.dataset.number);
     const correct = quiz.answerChoice(chosen);
+    recordAnswer(number, correct);
 
     for (const other of $('choices').children) {
         if (Number(other.dataset.number) === number) other.classList.add('right');
@@ -290,8 +337,10 @@ function replay() {
 
 $('setup').addEventListener('submit', (event) => {
     event.preventDefault();
-    startTest();
+    startTest(setPlan());
 });
+
+$('start-weak').addEventListener('click', () => startTest(weakPlan()));
 
 $('answer-form').addEventListener('submit', (event) => {
     event.preventDefault();
@@ -348,10 +397,11 @@ document.addEventListener('keydown', (event) => {
     if (!quiz) {
         if (key === 'Enter' && !target.closest('button, select, a')) {
             event.preventDefault();
-            if (!event.repeat) startTest();
+            if (!event.repeat) startTest(setPlan());
         } else if (!target.closest('select')) {
             if (key === 'o') openDialog('options-dialog');
             if (key === 'a') openDialog('about-dialog');
+            if (key === 's') openStats();
         }
         return;
     }
@@ -382,6 +432,121 @@ document.addEventListener('keydown', (event) => {
 });
 
 /*--------------------------------------------------------------------*/
+/* statistics */
+
+const percent = (share) => `${Math.round(share * 100)}%`;
+
+function showWeakCount() {
+    const count = weakKana(loadStats(), settings.kanaMode).length;
+    $('start-weak').hidden = count === 0;
+    $('start-weak').textContent = t('practiceWeak', Math.min(count, MAX_WEAK));
+}
+
+/* A kana with a note below it; pressing it plays its sound. */
+function kanaButton(number, ...notes) {
+    const button = document.createElement('button');
+    const sign = document.createElement('b');
+
+    button.type = 'button';
+    button.dataset.number = number;
+    sign.lang = 'ja';
+    sign.textContent = kanaSign(number);
+    button.append(sign, ...notes.map((note) => {
+        const line = document.createElement('span');
+        line.textContent = note;
+        return line;
+    }));
+    return button;
+}
+
+function playPressed(event) {
+    const button = event.target.closest('[data-number]');
+    if (!button) return null;
+    unlockAudio();
+    playKana(kanaIndex(Number(button.dataset.number)));
+    return Number(button.dataset.number);
+}
+
+function kanaCell(stats, number) {
+    const score = recentScore(stats, number);
+    const button = kanaButton(number, readings(number)[0], score === null ? '–' : percent(score));
+    button.className = score === null ? 'unasked' : isWeak(score) ? 'weak' : 'good';
+    return button;
+}
+
+const testSetName = (set) =>
+    set === 'weak' ? t('setWeak') : set === 'retry' ? t('setRetry') : t(KANA_SETS[set]?.name ?? '');
+
+function testRow(test) {
+    const row = document.createElement('li');
+    const score = document.createElement('b');
+    const title = document.createElement('span');
+    const detail = document.createElement('small');
+    const date = new Date(test.date).toLocaleString(document.documentElement.lang, { dateStyle: 'medium', timeStyle: 'short' });
+
+    score.textContent = percent(test.right / test.total);
+    title.textContent = [testSetName(test.set), t(test.kanaMode), t(test.testMode)].join(' · ');
+    detail.textContent = [date, `${test.right}/${test.total}`, duration(test.seconds)].join(' · ');
+    row.append(score, title, detail);
+    return row;
+}
+
+function showStats() {
+    const view = document.querySelector('[name=statsView]:checked').value;
+    const stats = loadStats();
+    const isEmpty = Object.keys(stats.kana).length === 0;
+
+    $('stats-detail').textContent = '';
+    $('stats-empty').hidden = !isEmpty;
+    $('stats-reset').hidden = isEmpty;
+    $('stats-kana').hidden = isEmpty || view === 'tests';
+    $('stats-tests').hidden = isEmpty || view !== 'tests';
+
+    if (view === 'tests') {
+        $('tests-none').hidden = stats.tests.length > 0;
+        $('tests-list').replaceChildren(...stats.tests.map(testRow));
+        return;
+    }
+
+    const offset = view === 'katakana' ? KATAKANA_OFFSET : 0;
+    $('stats-tables').replaceChildren(...KANA_TABLES.map(({ columns, kanas }) => {
+        const table = document.createElement('div');
+        table.className = 'kana-table';
+        table.style.setProperty('--columns', columns);
+        table.append(...kanas.map((kana) =>
+            (kana === null ? document.createElement('i') : kanaCell(stats, kana + offset))));
+        return table;
+    }));
+}
+
+function openStats() {
+    const view = settings.kanaMode === 'katakana' ? 'katakana' : 'hiragana';
+    document.querySelector(`[name=statsView][value=${view}]`).checked = true;
+    showStats();
+    openDialog('stats-dialog');
+}
+
+$('open-stats').addEventListener('click', openStats);
+for (const radio of document.querySelectorAll('[name=statsView]')) radio.addEventListener('change', showStats);
+
+$('missed-list').addEventListener('click', playPressed);
+$('stats-tables').addEventListener('click', (event) => {
+    const number = playPressed(event);
+    if (number === null) return;
+    const [asked, right] = loadStats().kana[number] ?? [0, 0];
+    $('stats-detail').textContent = `${kanaSign(number)} ${readings(number).join(', ')}: ${
+        asked ? t('detail', right, asked) : t('neverAsked')}`;
+});
+
+$('stats-reset').addEventListener('click', () => openDialog('reset-dialog'));
+$('reset-dialog').addEventListener('submit', (event) => {
+    if (event.submitter?.value !== 'yes') return;
+    resetStats();
+    showStats();
+    showWeakCount();
+});
+
+/*--------------------------------------------------------------------*/
 /* dialogs and options */
 
 function openDialog(id) {
@@ -407,7 +572,8 @@ $('stop-dialog').addEventListener('submit', (event) => {
 $('result-dialog').addEventListener('submit', (event) => {
     event.preventDefault();
     $('result-dialog').close();
-    if (event.submitter?.value === 'again') startTest();
+    if (event.submitter?.value === 'again') startTest(plan);
+    if (event.submitter?.value === 'retry') startTest({ ...plan, pool: [...lastMissed], set: 'retry' });
 });
 
 for (const control of document.querySelectorAll('#setup [name], #options-dialog [name]')) {
@@ -416,6 +582,7 @@ for (const control of document.querySelectorAll('#setup [name], #options-dialog 
 
     control.addEventListener('change', () => {
         setSetting(control.name, control.value);
+        if (control.name === 'kanaMode') showWeakCount();
         if (control.name === 'lang') translatePage();
         if (control.name === 'theme') window.setTheme(control.value);
     });
