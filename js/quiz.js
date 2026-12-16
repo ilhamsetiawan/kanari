@@ -1,0 +1,132 @@
+/*
+ * Kanatest Web - unofficial web port of Kanatest
+ *
+ * Copyright (C) 2001-2004, 2006 Tomasz Maka <pasp@users.sourceforge.net>
+ *
+ * Copyright (C) 2026 Ilham Setiawan
+ *   (December 2026: ported from C/GTK to JavaScript for the browser)
+ *
+ * This program is free software; you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation; either version 2 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ */
+
+/* Quiz logic only: no DOM, no sound, no timers. Ported from src/test.c. */
+
+import { KANA } from './kana.js';
+
+/* A question is a kana index, plus KATAKANA_OFFSET when it is the katakana
+ * form (MIXED_SEPARATOR in the desktop version). */
+export const KATAKANA_OFFSET = 1000;
+export const MAX_CHOICES = 6;
+
+export const kanaIndex = (number) => number % KATAKANA_OFFSET;
+export const isKatakana = (number) => number >= KATAKANA_OFFSET;
+export const kanaSign = (number) => KANA[kanaIndex(number)][isKatakana(number) ? 2 : 1];
+export const readings = (number) => KANA[kanaIndex(number)][0].split(',');
+
+/* Phone keyboards like to add capitals and trailing spaces; Japanese ones
+ * may produce full-width letters. None of that makes an answer wrong. */
+export const normalizeAnswer = (text) =>
+    text.normalize('NFKC').replace(/\s+/g, '').toLowerCase();
+
+export function shuffle(items, random = Math.random) {
+    const result = [...items];
+    for (let i = result.length - 1; i > 0; i--) {
+        const j = Math.floor(random() * (i + 1));
+        [result[i], result[j]] = [result[j], result[i]];
+    }
+    return result;
+}
+
+export class Quiz {
+    /* kanas: kana indexes; kanaMode: hiragana | katakana | mixed;
+     * repeat: none | wrong | all */
+    constructor({ kanas, kanaMode, repeat, random = Math.random }) {
+        const katakana = kanas.map((k) => k + KATAKANA_OFFSET);
+
+        this.pool = kanaMode === 'hiragana' ? [...kanas]
+            : kanaMode === 'katakana' ? katakana
+            : [...kanas, ...katakana];
+        this.repeat = repeat;
+        this.random = random;
+        this.position = 0;
+        this.right = 0;
+        this.wrong = 0;
+        this.#deal();
+    }
+
+    #deal() {
+        this.questions = shuffle(this.pool, this.random);
+        this.solved = this.questions.map(() => false);
+    }
+
+    get total() { return this.pool.length; }
+    get answered() { return this.right + this.wrong; }
+    get current() { return this.questions[this.position]; }
+
+    /* how many questions of this round are behind us */
+    get done() {
+        return this.repeat === 'wrong'
+            ? this.solved.filter(Boolean).length
+            : this.position;
+    }
+
+    #record(correct) {
+        if (correct) {
+            this.right++;
+            this.solved[this.position] = true;
+        } else {
+            this.wrong++;
+        }
+        return correct;
+    }
+
+    answerText(text) {
+        return this.#record(readings(this.current).includes(normalizeAnswer(text)));
+    }
+
+    answerChoice(number) {
+        return this.#record(number === this.current);
+    }
+
+    /* Moves to the next question. Returns false when the test is over. */
+    advance() {
+        if (this.repeat === 'wrong') {
+            for (let step = 1; step <= this.total; step++) {
+                const next = (this.position + step) % this.total;
+                if (!this.solved[next]) {
+                    this.position = next;
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        if (this.position + 1 < this.total) {
+            this.position++;
+            return true;
+        }
+        if (this.repeat === 'all') {
+            this.position = 0;
+            this.#deal();
+            return true;
+        }
+        return false;
+    }
+
+    /* Reverse mode: up to MAX_CHOICES distinct kana, the right one included. */
+    choices() {
+        const picked = shuffle(this.pool, this.random).slice(0, MAX_CHOICES);
+        if (!picked.includes(this.current)) {
+            picked[Math.floor(this.random() * picked.length)] = this.current;
+        }
+        return picked;
+    }
+}

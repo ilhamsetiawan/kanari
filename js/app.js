@@ -1,0 +1,440 @@
+/*
+ * Kanatest Web - unofficial web port of Kanatest
+ *
+ * Copyright (C) 2001-2004, 2006 Tomasz Maka <pasp@users.sourceforge.net>
+ *
+ * Copyright (C) 2026 Ilham Setiawan
+ *   (December 2026: ported from C/GTK to JavaScript for the browser)
+ *
+ * This program is free software; you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation; either version 2 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ */
+
+/* User interface and test flow. Ported from src/gui.c. */
+
+import { KANA_SETS } from './kana.js';
+import { Quiz, isKatakana, kanaIndex, kanaSign, normalizeAnswer, readings } from './quiz.js';
+import { playEffect, playKana, preload, stopKana, unlockAudio } from './audio.js';
+import { setSetting, settings } from './settings.js';
+import { setLanguage, t } from './i18n.js';
+
+const $ = (id) => document.getElementById(id);
+
+/* after a wrong answer: let the buzzer (audible for ~0.72 s) finish first */
+const WRONG_VOICE_DELAY = 1050;
+/* time the answer stays visible once pronunciation starts */
+const VOICE_HOLD = 900;
+/* after a correct answer, with pronunciation */
+const CONFIRM_VOICE_DELAY = 200;
+const CONFIRM_TIME = 900;
+
+let quiz = null;                /* null = no test running */
+let waiting = null;             /* null | 'confirm' | 'timeout' | 'key' */
+let waitTimer = 0;
+let voiceTimer = 0;
+let lastKana = -1;
+
+/*--------------------------------------------------------------------*/
+/* drilling time; does not count while the page is in the background */
+
+const clock = {
+    elapsed: 0, since: 0, interval: 0,
+    get ms() { return this.elapsed + (this.since ? performance.now() - this.since : 0); },
+    start() {
+        this.elapsed = 0;
+        this.resume();
+        this.interval = setInterval(showTime, 250);
+        showTime();
+    },
+    pause() { this.elapsed = this.ms; this.since = 0; },
+    resume() { if (!this.since) this.since = performance.now(); },
+    stop() { this.pause(); clearInterval(this.interval); },
+};
+
+const minSec = () => {
+    const seconds = Math.floor(clock.ms / 1000);
+    return [Math.floor(seconds / 60), seconds % 60];
+};
+
+function showTime() {
+    $('timer').textContent = minSec().map((n) => String(n).padStart(2, '0')).join(':');
+}
+
+document.addEventListener('visibilitychange', () => {
+    if (!quiz) return;
+    if (document.hidden) clock.pause(); else clock.resume();
+});
+
+/*--------------------------------------------------------------------*/
+/* drawing */
+
+function translatePage() {
+    document.documentElement.lang = setLanguage(settings.lang);
+    for (const element of document.querySelectorAll('[data-i18n]')) {
+        element.textContent = t(element.dataset.i18n);
+    }
+    for (const element of document.querySelectorAll('[data-i18n-label]')) {
+        element.setAttribute('aria-label', t(element.dataset.i18nLabel));
+        if (element.tagName === 'BUTTON') element.title = t(element.dataset.i18nLabel);
+    }
+    const sets = document.querySelector('[name=kanaSet]');
+    sets.replaceChildren(...KANA_SETS.map(({ name }, i) => new Option(t(name), i)));
+    sets.value = settings.kanaSet;
+}
+
+function showSign(text, isKana) {
+    $('sign').textContent = text;
+    $('sign').lang = isKana ? 'ja' : 'en';
+    $('sign').classList.toggle('long', text.length > 1);
+}
+
+/* state: '' | 'right' | 'wrong' */
+function showFeedback(state, text = '') {
+    $('quiz').dataset.state = state;
+    $('feedback').textContent = text;
+}
+
+function showQuestion() {
+    const number = quiz.current;
+
+    showFeedback('');
+    $('progress').max = quiz.total;
+    $('progress').value = quiz.done;
+    $('count').textContent = `${Math.min(quiz.done + 1, quiz.total)}/${quiz.total}`;
+
+    if (settings.testMode === 'normal') {
+        showSign(kanaSign(number), true);
+        $('reading').textContent = '';
+        $('answer').focus({ preventScroll: true });
+    } else {
+        showSign(readings(number).join(', '), false);
+        $('reading').textContent = t(isKatakana(number) ? 'katakana' : 'hiragana');
+        $('choices').replaceChildren(...quiz.choices().map((choice) => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.lang = 'ja';
+            button.textContent = kanaSign(choice);
+            button.dataset.number = choice;
+            return button;
+        }));
+    }
+}
+
+function showAnswer(number) {
+    showSign(kanaSign(number), true);
+    $('reading').textContent = readings(number).join(', ');
+}
+
+/*--------------------------------------------------------------------*/
+/* test flow */
+
+function startTest() {
+    const { kanas } = KANA_SETS[settings.kanaSet];
+
+    unlockAudio();
+    preload(kanas);
+
+    quiz = new Quiz({ kanas, kanaMode: settings.kanaMode, repeat: settings.repeat });
+    lastKana = -1;
+    $('replay').disabled = true;
+    $('answer').value = '';
+
+    $('home').hidden = true;
+    $('quiz').hidden = false;
+    $('answer-form').hidden = settings.testMode !== 'normal';
+    $('choices').hidden = settings.testMode === 'normal';
+
+    clock.start();
+    showQuestion();     /* focuses the input inside the tap, so phones open the keyboard */
+}
+
+/* back to the first screen, optionally with the summary */
+function endTest(withSummary) {
+    const { answered, right, wrong } = quiz;
+
+    cancelWait();
+    clearTimeout(voiceTimer);
+    clock.stop();
+    quiz = null;
+    $('answer').blur();
+    $('quiz').hidden = true;
+    $('home').hidden = false;
+    if ($('stop-dialog').open) $('stop-dialog').close('no');
+
+    if (!withSummary || answered === 0) {
+        stopKana();
+        return;
+    }
+
+    const [minutes, seconds] = minSec();
+    $('result-ratio').textContent = `${Math.round(right / answered * 100)}%`;
+    $('result-total').textContent = answered;
+    $('result-right').textContent = right;
+    $('result-wrong').textContent = wrong;
+    $('result-time').textContent = t('minSec', minutes, seconds);
+    openDialog('result-dialog');
+}
+
+function nextQuestion() {
+    if (quiz.advance()) showQuestion(); else endTest(true);
+}
+
+function scheduleVoice(number, delay) {
+    clearTimeout(voiceTimer);
+    lastKana = kanaIndex(number);
+    $('replay').disabled = false;
+    if (settings.voice !== 'off') {
+        voiceTimer = setTimeout(playKana, delay, lastKana);
+    }
+}
+
+function cancelWait() {
+    clearTimeout(waitTimer);
+    waiting = null;
+}
+
+function finishWait() {
+    cancelWait();
+    nextQuestion();
+}
+
+function afterAnswer(correct, number, given) {
+    const soundOn = settings.sound === 'on';
+
+    clearTimeout(voiceTimer);
+    stopKana();
+
+    if (correct) {
+        const confirm = settings.voice === 'always';
+
+        if (soundOn) playEffect(confirm ? 'correct_short' : 'correct');
+        if (!confirm) return nextQuestion();
+
+        showAnswer(number);
+        showFeedback('right', t('correct'));
+        scheduleVoice(number, soundOn ? CONFIRM_VOICE_DELAY : 0);
+        waiting = 'confirm';
+        waitTimer = setTimeout(finishWait, CONFIRM_TIME);
+        return;
+    }
+
+    if (soundOn) playEffect('wrong');
+    if (settings.timeout === '0') return nextQuestion();
+
+    const voiceDelay = soundOn ? WRONG_VOICE_DELAY : 0;
+
+    showAnswer(number);
+    showFeedback('wrong', t('yourAnswer', given));
+    scheduleVoice(number, voiceDelay);
+
+    if (settings.timeout === 'key') {
+        $('feedback').textContent += ` · ${t('continueHint')}`;
+        waiting = 'key';
+        return;
+    }
+    waiting = 'timeout';
+    waitTimer = setTimeout(finishWait, Math.max(
+        settings.timeout * 1000,
+        settings.voice === 'off' ? 0 : voiceDelay + VOICE_HOLD,
+    ));
+}
+
+function submitText() {
+    const given = normalizeAnswer($('answer').value);
+    if (!given) return;
+
+    const number = quiz.current;
+    const correct = quiz.answerText(given);
+    $('answer').value = '';
+    afterAnswer(correct, number, given);
+}
+
+function submitChoice(button) {
+    const number = quiz.current;
+    const chosen = Number(button.dataset.number);
+    const correct = quiz.answerChoice(chosen);
+
+    for (const other of $('choices').children) {
+        if (Number(other.dataset.number) === number) other.classList.add('right');
+        other.setAttribute('aria-disabled', 'true');
+    }
+    if (!correct) button.classList.add('wrong');
+    afterAnswer(correct, number, kanaSign(chosen));
+}
+
+/* A key or tap while an answer is shown. Returns true if it moved on. */
+function skipWait() {
+    if (waiting !== 'confirm' && waiting !== 'key') return false;
+    clearTimeout(voiceTimer);
+    stopKana();
+    finishWait();
+    return true;
+}
+
+function replay() {
+    if (lastKana >= 0) {
+        clearTimeout(voiceTimer);
+        playKana(lastKana);
+    }
+}
+
+/*--------------------------------------------------------------------*/
+/* input */
+
+$('setup').addEventListener('submit', (event) => {
+    event.preventDefault();
+    startTest();
+});
+
+$('answer-form').addEventListener('submit', (event) => {
+    event.preventDefault();
+    if (!quiz) return;
+    if (waiting) skipWait(); else submitText();
+});
+
+/* Phone keyboards often report no usable key codes, so typing during a
+ * pause is handled here, on the text itself, and not in keydown. */
+$('answer').addEventListener('input', (event) => {
+    const input = event.target;
+
+    if (!quiz) return;
+    if (event.data === ' ') replay();
+    if (/\s/.test(input.value)) input.value = input.value.replace(/\s+/g, '');
+
+    if (waiting === 'confirm') {
+        if (input.value) skipWait();    /* the typed letter belongs to the next question */
+    } else if (waiting) {
+        input.value = '';
+        if (event.data !== ' ') skipWait();
+    }
+});
+
+/* Taps outside the input must not close the phone's keyboard. */
+$('quiz').addEventListener('mousedown', (event) => {
+    if (event.target !== $('answer')) event.preventDefault();
+});
+
+/* Capture phase, so the tap that continues cannot also press a choice. */
+$('quiz').addEventListener('click', (event) => {
+    if (!waiting || event.target.closest('#stop, #replay')) return;
+    /* a submit click synthesized by Enter is handled by the form itself */
+    if (event.target.closest('#answer-form') && event.detail === 0) return;
+    event.stopPropagation();
+    event.preventDefault();
+    skipWait();
+}, true);
+
+$('choices').addEventListener('click', (event) => {
+    const button = event.target.closest('button');
+    if (button && quiz && !waiting) submitChoice(button);
+});
+
+$('stop').addEventListener('click', () => openDialog('stop-dialog'));
+$('replay').addEventListener('click', replay);
+
+document.addEventListener('keydown', (event) => {
+    const { key, target } = event;
+
+    if (event.ctrlKey || event.altKey || event.metaKey || event.isComposing) return;
+    if (document.querySelector('dialog[open]')) return;
+
+    if (!quiz) {
+        if (key === 'Enter' && !target.closest('button, select, a')) {
+            event.preventDefault();
+            if (!event.repeat) startTest();
+        } else if (!target.closest('select')) {
+            if (key === 'o') openDialog('options-dialog');
+            if (key === 'a') openDialog('about-dialog');
+        }
+        return;
+    }
+
+    if (target.closest('#stop')) return;
+
+    if (key === ' ') {
+        event.preventDefault();
+        if (!event.repeat) replay();
+        return;
+    }
+
+    if (waiting) {
+        if (['Shift', 'CapsLock', 'Tab', 'Unidentified', 'Process'].includes(key)) return;
+        /* letters typed during a confirmation go on to the input handler */
+        if (waiting === 'confirm' && target === $('answer') && !['Enter', 'Escape'].includes(key)) return;
+        event.preventDefault();
+        if (!event.repeat) skipWait();
+        return;
+    }
+
+    if (key === 'Escape') {
+        event.preventDefault();
+        if ($('answer').value) $('answer').value = ''; else openDialog('stop-dialog');
+    } else if (settings.testMode === 'normal' && key.length === 1 && target !== $('answer')) {
+        $('answer').focus();            /* typing always lands in the answer */
+    }
+});
+
+/*--------------------------------------------------------------------*/
+/* dialogs and options */
+
+function openDialog(id) {
+    const dialog = $(id);
+    if (dialog.open) return;
+    dialog.returnValue = '';            /* Esc must not repeat the last choice */
+    dialog.showModal();
+}
+
+$('open-options').addEventListener('click', () => openDialog('options-dialog'));
+$('open-about').addEventListener('click', () => openDialog('about-dialog'));
+
+/* These react to the buttons and not to "close", which arrives too late for
+ * phones to accept it as the tap that opens the keyboard. */
+$('stop-dialog').addEventListener('submit', (event) => {
+    event.preventDefault();
+    $('stop-dialog').close();
+    if (!quiz) return;
+    if (event.submitter?.value === 'yes') endTest(settings.repeat === 'all');
+    else if (settings.testMode === 'normal') $('answer').focus();
+});
+
+$('result-dialog').addEventListener('submit', (event) => {
+    event.preventDefault();
+    $('result-dialog').close();
+    if (event.submitter?.value === 'again') startTest();
+});
+
+for (const control of document.querySelectorAll('#setup [name], #options-dialog [name]')) {
+    if (control.type === 'radio') control.checked = control.value === settings[control.name];
+    else if (control.name !== 'kanaSet') control.value = settings[control.name];
+
+    control.addEventListener('change', () => {
+        setSetting(control.name, control.value);
+        if (control.name === 'lang') translatePage();
+    });
+}
+
+/*--------------------------------------------------------------------*/
+/* Keep the test inside the part of the screen the keyboard leaves free.
+ * iOS does not resize the page for its keyboard, it only says so here. */
+
+function fitViewport() {
+    const { height, offsetTop, scale } = window.visualViewport;
+    if (scale > 1.01) return;           /* pinch zoom, not a keyboard */
+    $('quiz').style.height = `${height}px`;
+    $('quiz').style.top = `${offsetTop}px`;
+}
+
+if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', fitViewport);
+    window.visualViewport.addEventListener('scroll', fitViewport);
+    fitViewport();
+}
+
+translatePage();

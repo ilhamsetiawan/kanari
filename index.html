@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<!--
+  Kanatest Web - unofficial web port of Kanatest
+  Copyright (C) 2001-2004, 2006 Tomasz Maka <pasp@users.sourceforge.net>
+  Copyright (C) 2026 Ilham Setiawan (December 2026: ported to the browser)
+  Licensed under the GNU GPL, version 2 or (at your option) any later version; see COPYING.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Kanatest</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="description" content="Japanese kana flashcards: practise hiragana and katakana in the browser.">
+<meta name="theme-color" content="#e9ecdc" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#16211b" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="assets/icons/kanatest.svg" type="image/svg+xml">
+<link rel="icon" href="assets/icons/kanatest.png" type="image/png" sizes="48x48">
+<link rel="stylesheet" href="css/style.css">
+<script type="module" src="js/app.js"></script>
+</head>
+<body>
+
+<main id="home">
+  <header>
+    <h1><img src="assets/logo.png" alt="Kanatest" width="370" height="256"></h1>
+    <p data-i18n="tagline"></p>
+  </header>
+
+  <form id="setup">
+    <fieldset>
+      <legend data-i18n="kana"></legend>
+      <div class="segments">
+        <label><input type="radio" name="kanaMode" value="hiragana"><span><b lang="ja">あ</b><span data-i18n="hiragana"></span></span></label>
+        <label><input type="radio" name="kanaMode" value="katakana"><span><b lang="ja">ア</b><span data-i18n="katakana"></span></span></label>
+        <label><input type="radio" name="kanaMode" value="mixed"><span><b lang="ja">あア</b><span data-i18n="mixed"></span></span></label>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend data-i18n="direction"></legend>
+      <div class="segments">
+        <label><input type="radio" name="testMode" value="normal"><span><span data-i18n="normal"></span></span></label>
+        <label><input type="radio" name="testMode" value="reverse"><span><span data-i18n="reverse"></span></span></label>
+      </div>
+    </fieldset>
+
+    <label class="field"><span data-i18n="kanaSet"></span><select name="kanaSet"></select></label>
+
+    <button class="primary" type="submit" data-i18n="start"></button>
+  </form>
+
+  <nav>
+    <button type="button" id="open-options" data-i18n="options"></button>
+    <button type="button" id="open-about" data-i18n="about"></button>
+  </nav>
+</main>
+
+<main id="quiz" hidden>
+  <div class="bar">
+    <button type="button" id="stop" class="icon" data-i18n-label="stop">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+    <progress id="progress" value="0" max="1" data-i18n-label="progress"></progress>
+    <span id="count"></span>
+    <span id="timer" role="timer">00:00</span>
+    <button type="button" id="replay" class="icon" data-i18n-label="replay">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4 4 0 010 6M18 6.5a7.5 7.5 0 010 11"/></svg>
+    </button>
+  </div>
+
+  <div id="stage">
+    <div id="sign"></div>
+    <div id="reading"></div>
+  </div>
+  <p id="feedback" role="status"></p>
+
+  <form id="answer-form" autocomplete="off">
+    <input id="answer" type="text" lang="en" autocapitalize="none" autocorrect="off" autocomplete="off"
+           spellcheck="false" enterkeyhint="go" maxlength="12" data-i18n-label="romaji" placeholder="romaji">
+    <button class="primary" type="submit" data-i18n="answer"></button>
+  </form>
+  <div id="choices" hidden></div>
+</main>
+
+<dialog id="options-dialog" aria-labelledby="options-title">
+  <form method="dialog">
+    <h2 id="options-title" data-i18n="options"></h2>
+    <label class="field"><span data-i18n="repeat"></span>
+      <select name="repeat">
+        <option value="none" data-i18n="repeatNone"></option>
+        <option value="wrong" data-i18n="repeatWrong"></option>
+        <option value="all" data-i18n="repeatAll"></option>
+      </select></label>
+    <label class="field"><span data-i18n="timeout"></span>
+      <select name="timeout">
+        <option value="0" data-i18n="timeout0"></option>
+        <option value="1" data-i18n="timeout1"></option>
+        <option value="2" data-i18n="timeout2"></option>
+        <option value="3" data-i18n="timeout3"></option>
+        <option value="key" data-i18n="timeoutKey"></option>
+      </select></label>
+    <label class="field"><span data-i18n="sound"></span>
+      <select name="sound">
+        <option value="on" data-i18n="on"></option>
+        <option value="off" data-i18n="off"></option>
+      </select></label>
+    <label class="field"><span data-i18n="voice"></span>
+      <select name="voice">
+        <option value="off" data-i18n="off"></option>
+        <option value="wrong" data-i18n="voiceWrong"></option>
+        <option value="always" data-i18n="voiceAlways"></option>
+      </select></label>
+    <label class="field"><span data-i18n="language"></span>
+      <select name="lang">
+        <option value="" data-i18n="langAuto"></option>
+        <option value="en" lang="en">English</option>
+        <option value="id" lang="id">Bahasa Indonesia</option>
+      </select></label>
+    <div class="actions"><button class="primary" data-i18n="close"></button></div>
+  </form>
+</dialog>
+
+<dialog id="stop-dialog" aria-labelledby="stop-title">
+  <form method="dialog">
+    <h2 id="stop-title" data-i18n="stopQuestion"></h2>
+    <div class="actions">
+      <button value="no" data-i18n="stopNo"></button>
+      <button value="yes" class="primary" autofocus data-i18n="stopYes"></button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="result-dialog" aria-labelledby="result-title">
+  <form method="dialog">
+    <h2 id="result-title" data-i18n="finished"></h2>
+    <dl class="result">
+      <div class="score"><dt data-i18n="ratio"></dt><dd id="result-ratio"></dd></div>
+      <div><dt data-i18n="totalQuestions"></dt><dd id="result-total"></dd></div>
+      <div><dt data-i18n="rightAnswers"></dt><dd id="result-right"></dd></div>
+      <div><dt data-i18n="wrongAnswers"></dt><dd id="result-wrong"></dd></div>
+      <div><dt data-i18n="time"></dt><dd id="result-time"></dd></div>
+    </dl>
+    <div class="actions">
+      <button value="again" data-i18n="again"></button>
+      <button value="close" class="primary" autofocus data-i18n="close"></button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="about-dialog" aria-labelledby="about-title">
+  <form method="dialog">
+    <h2 id="about-title" tabindex="-1" autofocus>Kanatest Web 0.1.0</h2>
+    <p data-i18n="aboutText"></p>
+    <h3 data-i18n="credits"></h3>
+    <dl>
+      <div><dt data-i18n="creditOriginal"></dt><dd>© 2001-2020 Tomasz Mąka, <a href="https://kanatest.sourceforge.io" target="_blank" rel="noopener">kanatest.sourceforge.io</a></dd></div>
+      <div><dt data-i18n="creditPort"></dt><dd>© 2026 Ilham Setiawan</dd></div>
+      <div><dt data-i18n="creditReverse"></dt><dd>rhn</dd></div>
+      <div><dt data-i18n="creditArt"></dt><dd>Maja Kocoń, Piotr Mąka</dd></div>
+      <div><dt data-i18n="creditVoice"></dt><dd>HTS Voice “Mei” © 2009-2013 Nagoya Institute of Technology, MMDAgent Project Team (<a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>), <a href="https://open-jtalk.sourceforge.net" target="_blank" rel="noopener">Open JTalk</a></dd></div>
+    </dl>
+    <p><span data-i18n="license"></span> <a href="COPYING" target="_blank" data-i18n="licenseLink"></a> · <a href="https://github.com/ilhamsetiawan/kanatest-web" target="_blank" rel="noopener" data-i18n="sourceLink"></a></p>
+    <div class="shortcuts">
+      <h3 data-i18n="shortcuts"></h3>
+      <dl>
+        <div><dt><kbd>Enter</kbd></dt><dd data-i18n="keyEnter"></dd></div>
+        <div><dt><kbd>Space</kbd></dt><dd data-i18n="keySpace"></dd></div>
+        <div><dt><kbd>Esc</kbd></dt><dd data-i18n="keyEsc"></dd></div>
+        <div><dt><kbd>O</kbd> <kbd>A</kbd></dt><dd data-i18n="keyLetters"></dd></div>
+      </dl>
+    </div>
+    <div class="actions"><button class="primary" data-i18n="close"></button></div>
+  </form>
+</dialog>
+
+<noscript>Kanatest needs JavaScript. / Kanatest membutuhkan JavaScript.</noscript>
+</body>
+</html>

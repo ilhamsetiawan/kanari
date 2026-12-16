@@ -1,0 +1,12 @@
+{
+  "name": "kanatest-web",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Unofficial web port of Kanatest, a Japanese kana flashcard tool",
+  "license": "GPL-2.0-or-later",
+  "type": "module",
+  "scripts": {
+    "start": "python3 -m http.server 8000",
+    "test": "node --test"
+  }
+}
