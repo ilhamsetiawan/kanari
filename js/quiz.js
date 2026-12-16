@@ -54,10 +54,11 @@ export function questionPool(kanas, kanaMode) {
 }
 
 export class Quiz {
-    /* pool: the questions; choicePool: where the wrong choices come from;
-     * repeat: none | wrong | all */
-    constructor({ pool, choicePool = pool, repeat, random = Math.random }) {
+    /* pool: the questions; again: those asked a second time afterwards;
+     * choicePool: where the wrong choices come from; repeat: none | wrong | all */
+    constructor({ pool, again = [], choicePool = pool, repeat, random = Math.random }) {
         this.pool = [...pool];
+        this.again = [...again];
         this.choicePool = [...choicePool];
         this.missed = new Set();        /* answered wrong at least once */
         this.repeat = repeat;
@@ -69,11 +70,15 @@ export class Quiz {
     }
 
     #deal() {
-        this.questions = shuffle(this.pool, this.random);
+        const first = shuffle(this.pool, this.random);
+        const second = shuffle(this.again, this.random);
+        /* never the same question twice in a row */
+        if (second.length > 1 && second[0] === first.at(-1)) second.push(second.shift());
+        this.questions = [...first, ...second];
         this.solved = this.questions.map(() => false);
     }
 
-    get total() { return this.pool.length; }
+    get total() { return this.questions.length; }
     get answered() { return this.right + this.wrong; }
     get current() { return this.questions[this.position]; }
 

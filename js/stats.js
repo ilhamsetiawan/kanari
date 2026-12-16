@@ -20,9 +20,11 @@
 /* Statistics, kept in localStorage.
  *
  * {
- *   kana:  { "<question number>": [asked, right, "1101..."] },   last answers, 1 = right
+ *   kana:  { "<question number>": [asked, right, "1101...", day] },   last answers, 1 = right
  *   tests: [ { date, set, kanaMode, testMode, total, right, seconds } ]   newest first
  * }
+ *
+ * day is when the kana was last asked, see dayNumber; 0 in data from before 0.4.0.
  */
 
 import { KANA } from './kana.js';
@@ -35,6 +37,12 @@ const MAX_TESTS = 200;
  * mistakes are forgotten once it is known. */
 const RECENT = 10;
 const WEAK_BELOW = 0.8;
+/* One lucky answer does not make a kana known. */
+const KNOWN_ANSWERS = 3;
+
+/* Days since 1970 in local time: a new day starts at midnight here. */
+export const dayNumber = (date = new Date()) =>
+    Math.floor((date.getTime() - date.getTimezoneOffset() * 60000) / 86400000);
 
 const isCount = (value) => Number.isInteger(value) && value >= 0;
 
@@ -46,9 +54,9 @@ export function sanitizeStats(stored) {
         const index = Number(number) % KATAKANA_OFFSET;
         if (!isCount(Number(number)) || index >= KANA.length || Number(number) >= 2 * KATAKANA_OFFSET) continue;
         if (!Array.isArray(entry)) continue;
-        const [asked, right, recent] = entry;
+        const [asked, right, recent, day] = entry;
         if (!isCount(asked) || !isCount(right) || right > asked || !/^[01]{1,10}$/.test(recent)) continue;
-        stats.kana[number] = [asked, right, recent];
+        stats.kana[number] = [asked, right, recent, isCount(day) ? day : 0];
     }
 
     if (Array.isArray(stored?.tests)) {
@@ -78,9 +86,9 @@ function save(stats) {
     }
 }
 
-export function addAnswer(stats, number, correct) {
+export function addAnswer(stats, number, correct, day = dayNumber()) {
     const [asked, right, recent] = stats.kana[number] ?? [0, 0, ''];
-    stats.kana[number] = [asked + 1, right + Number(correct), (recent + Number(correct)).slice(-RECENT)];
+    stats.kana[number] = [asked + 1, right + Number(correct), (recent + Number(correct)).slice(-RECENT), day];
     return stats;
 }
 
@@ -104,7 +112,17 @@ export function recentScore(stats, number) {
     return recent ? [...recent].filter((answer) => answer === '1').length / recent.length : null;
 }
 
-export const isWeak = (score) => score !== null && score < WEAK_BELOW;
+const isWeak = (score) => score !== null && score < WEAK_BELOW;
+
+/* From least to best known. */
+export const LEVELS = ['unasked', 'weak', 'learning', 'known'];
+
+export function kanaLevel(stats, number) {
+    const score = recentScore(stats, number);
+    if (score === null) return 'unasked';
+    if (isWeak(score)) return 'weak';
+    return stats.kana[number][2].length < KNOWN_ANSWERS ? 'learning' : 'known';
+}
 
 /* Kana asked before, of the chosen kind. */
 export const knownKana = (stats, kanaMode) =>

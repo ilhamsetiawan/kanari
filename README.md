@@ -32,9 +32,10 @@ The offline cache is off on localhost; open <http://localhost:8000/?sw> to try i
 ## What is included
 
 - Hiragana, katakana or both; 14 kana sets
+- Today's practice: weak kana, kana not seen for a while, and a few new ones
 - Typing the reading, or picking the kana (Reverse mode)
 - Sound effects and pronunciation
-- Kana chart with sound
+- Kana chart with sound, showing how well each kana is known
 - Statistics per kana, list of past tests, and a test of the kana you often get wrong
 - English and Indonesian interface; light and dark theme
 - Installable, works offline after the first visit (needs HTTPS)
@@ -52,6 +53,7 @@ ignored, because phone keyboards add them on their own.
 | `js/quiz.js` | quiz logic, without any user interface |
 | `js/app.js` | user interface, timing, keyboard |
 | `js/stats.js` | statistics |
+| `js/daily.js` | chooses the questions of today's practice |
 | `js/audio.js`, `js/settings.js`, `js/i18n.js`, `js/theme.js` | sound, stored options, texts, light/dark |
 | `sw.js`, `tools/update-sw.js` | offline cache and its generated file list |
 | `tools/convert-audio.sh` | makes the MP3 clips from the WAV files of the desktop program (needs ffmpeg) |

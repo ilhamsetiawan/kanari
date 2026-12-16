@@ -262,6 +262,31 @@ const tests = {
         assert.equal(await visible('start-weak'), false);
     },
 
+    async 'daily practice: new kana, done for today, chart levels'() {
+        await run('localStorage.clear()');
+        await openWith({ ...QUIET, timeout: '0', repeat: 'all' });
+        assert.equal(await text('daily-detail'), '10 questions · 5 new kana');
+        await click('#start-daily');
+        assert.equal(await run(`document.querySelectorAll('#new-list button').length`), 5);
+        await click('#new-dialog [value=cancel]');
+        assert.ok(await visible('home'));
+        await press('d');
+        await click('#new-dialog [value=start]');
+        assert.equal(await focused(), 'answer');
+        await answer('xx');             /* comes back at the end, whatever the options say */
+        for (let i = 0; i < 10; i++) {
+            assert.ok(await visible('quiz'));
+            await answer();
+        }
+        assert.equal(await text('result-total'), '11');
+        await click('#result-dialog [value=close]');
+        assert.equal(await text('daily-detail'), 'Done for today. Tap to practise more.');
+        await press('c');
+        assert.deepEqual(await run(`[...document.querySelectorAll('#chart-legend li')].map((li) => li.textContent)`),
+            ['Known: 0', 'Learning: 4', 'Often wrong: 1', 'Not asked yet: 99']);
+        await press('Escape');
+    },
+
     async 'kana chart: all kana, sound, both scripts'() {
         await openWith({ lang: 'en', kanaMode: 'mixed' });
         await run(`(() => {

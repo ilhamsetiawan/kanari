@@ -26,8 +26,9 @@ import {
 import { playEffect, playKana, preload, stopKana, unlockAudio } from './audio.js';
 import { setSetting, settings } from './settings.js';
 import {
-    isWeak, knownKana, loadStats, recentScore, recordAnswer, recordTest, resetStats, weakKana,
+    LEVELS, kanaLevel, knownKana, loadStats, recentScore, recordAnswer, recordTest, resetStats, weakKana,
 } from './stats.js';
+import { dailyDone, dailyPlan } from './daily.js';
 import { setLanguage, t } from './i18n.js';
 
 const $ = (id) => document.getElementById(id);
@@ -81,7 +82,10 @@ function showTime() {
 }
 
 document.addEventListener('visibilitychange', () => {
-    if (!quiz) return;
+    if (!quiz) {
+        if (!document.hidden) showPractice();       /* it may be another day now */
+        return;
+    }
     if (document.hidden) clock.pause(); else clock.resume();
 });
 
@@ -100,7 +104,7 @@ function translatePage() {
     const sets = document.querySelector('[name=kanaSet]');
     sets.replaceChildren(...KANA_SETS.map(({ name }, i) => new Option(t(name), i)));
     sets.value = settings.kanaSet;
-    showWeakCount();
+    showPractice();
 }
 
 function showSign(text, isKana) {
@@ -152,7 +156,8 @@ function showAnswer(number) {
 /*--------------------------------------------------------------------*/
 /* test flow */
 
-/* A plan: { pool, choicePool, set }; set names it in the history. */
+/* A plan: { pool, choicePool, set }, optionally { again, repeat }, see Quiz;
+ * set names it in the history. */
 
 const setPlan = () => {
     const pool = questionPool(KANA_SETS[settings.kanaSet].kanas, settings.kanaMode);
@@ -169,6 +174,15 @@ function weakPlan() {
     };
 }
 
+/* New kana are shown before they are asked. */
+function startDaily() {
+    const daily = dailyPlan(loadStats(), settings.kanaMode);
+    if (daily.fresh.length === 0) return startTest(daily);
+    $('new-list').replaceChildren(...daily.fresh.map((number) => kanaButton(number, readings(number).join(', '))));
+    openDialog('new-dialog');
+    plan = daily;
+}
+
 function startTest(newPlan) {
     if (newPlan.pool.length === 0) return;
     plan = newPlan;
@@ -176,7 +190,7 @@ function startTest(newPlan) {
     unlockAudio();
     preload(plan.pool.map(kanaIndex));
 
-    quiz = new Quiz({ ...plan, repeat: settings.repeat });
+    quiz = new Quiz({ repeat: settings.repeat, ...plan });
     lastKana = -1;
     $('replay').disabled = true;
     $('answer').value = '';
@@ -205,9 +219,9 @@ function endTest(withSummary) {
     $('quiz').hidden = true;
     $('home').hidden = false;
     if ($('stop-dialog').open) $('stop-dialog').close('no');
-    showWeakCount();
 
     if (!withSummary || answered === 0) {
+        showPractice();
         stopKana();
         return;
     }
@@ -230,6 +244,7 @@ function endTest(withSummary) {
         right,
         seconds: minutes * 60 + seconds,
     });
+    showPractice();
     openDialog('result-dialog');
 }
 
@@ -346,6 +361,7 @@ $('setup').addEventListener('submit', (event) => {
     startTest(setPlan());
 });
 
+$('start-daily').addEventListener('click', startDaily);
 $('start-weak').addEventListener('click', () => startTest(weakPlan()));
 
 $('answer-form').addEventListener('submit', (event) => {
@@ -418,6 +434,7 @@ document.addEventListener('keydown', (event) => {
             if (key === 'a') openDialog('about-dialog');
             if (key === 's') openStats();
             if (key === 'c') openChart();
+            if (key === 'd') startDaily();
         }
         return;
     }
@@ -497,12 +514,27 @@ const kanaTables = (cell) => KANA_TABLES.map(({ name, columns, kanas }) => {
 
 function showChart() {
     const view = document.querySelector('[name=chartView]:checked').value;
+    const stats = loadStats();
+    const counts = Object.fromEntries(LEVELS.map((level) => [level, 0]));
 
     $('chart-detail').textContent = t('chartHint');
     $('chart-tables').replaceChildren(...kanaTables((kana) => {
         const button = kanaButton(view === 'katakana' ? kana + KATAKANA_OFFSET : kana, readings(kana).join(', '));
         if (view === 'both') button.firstChild.textContent += ` ${kanaSign(kana + KATAKANA_OFFSET)}`;
+        /* for both together, the one that is known less counts */
+        const numbers = questionPool([kana], view === 'both' ? 'mixed' : view);
+        const level = LEVELS.find((name) => numbers.some((number) => kanaLevel(stats, number) === name));
+        button.classList.add(level);
+        button.title = t(level);
+        counts[level]++;
         return button;
+    }));
+    $('chart-legend').hidden = Object.keys(stats.kana).length === 0;
+    $('chart-legend').replaceChildren(...[...LEVELS].reverse().map((level) => {
+        const item = document.createElement('li');
+        item.className = level;
+        item.textContent = `${t(level)}: ${counts[level]}`;
+        return item;
     }));
 }
 
@@ -531,8 +563,14 @@ $('chart-tables').addEventListener('click', (event) => {
 /* 100% only for a perfect result, not for 207 out of 208 */
 const percent = (share) => `${share < 1 ? Math.min(99, Math.round(share * 100)) : 100}%`;
 
-function showWeakCount() {
-    const count = weakKana(loadStats(), settings.kanaMode).length;
+/* the practice buttons on the first screen */
+function showPractice() {
+    const stats = loadStats();
+    const count = weakKana(stats, settings.kanaMode).length;
+    const { pool, again } = dailyPlan(stats, settings.kanaMode);
+
+    $('daily-detail').textContent = dailyDone(stats, settings.kanaMode) ? t('dailyDone')
+        : t(again.length ? 'dailyNew' : 'dailyReview', pool.length + again.length, again.length);
     $('start-weak').hidden = count === 0;
     $('start-weak').textContent = t('practiceWeak', Math.min(count, MAX_WEAK));
 }
@@ -540,12 +578,12 @@ function showWeakCount() {
 function kanaCell(stats, number) {
     const score = recentScore(stats, number);
     const button = kanaButton(number, readings(number)[0], score === null ? '–' : percent(score));
-    button.className = score === null ? 'unasked' : isWeak(score) ? 'weak' : 'good';
+    button.className = kanaLevel(stats, number);
     return button;
 }
 
-const testSetName = (set) =>
-    set === 'weak' ? t('setWeak') : set === 'retry' ? t('setRetry') : t(KANA_SETS[set]?.name ?? '');
+const PRACTICE_NAMES = { daily: 'daily', weak: 'setWeak', retry: 'setRetry' };
+const testSetName = (set) => t(PRACTICE_NAMES[set] ?? KANA_SETS[set]?.name ?? '');
 
 function testRow(test) {
     const row = document.createElement('li');
@@ -592,7 +630,7 @@ function openStats() {
 $('open-stats').addEventListener('click', openStats);
 for (const radio of document.querySelectorAll('[name=statsView]')) radio.addEventListener('change', showStats);
 
-$('missed-list').addEventListener('click', playPressed);
+for (const id of ['missed-list', 'new-list']) $(id).addEventListener('click', playPressed);
 $('stats-tables').addEventListener('click', (event) => {
     const number = playPressed(event);
     if (number === null) return;
@@ -606,7 +644,7 @@ $('reset-dialog').addEventListener('submit', (event) => {
     if (event.submitter?.value !== 'yes') return;
     resetStats();
     showStats();
-    showWeakCount();
+    showPractice();
 });
 
 /*--------------------------------------------------------------------*/
@@ -628,15 +666,21 @@ $('stop-dialog').addEventListener('submit', (event) => {
     event.preventDefault();
     $('stop-dialog').close();
     if (!quiz) return;
-    if (event.submitter?.value === 'yes') endTest(settings.repeat === 'all');
+    if (event.submitter?.value === 'yes') endTest(quiz.repeat === 'all');
     else if (settings.testMode === 'normal') $('answer').focus();
+});
+
+$('new-dialog').addEventListener('submit', (event) => {
+    event.preventDefault();
+    $('new-dialog').close();
+    if (event.submitter?.value === 'start') startTest(plan);
 });
 
 $('result-dialog').addEventListener('submit', (event) => {
     event.preventDefault();
     $('result-dialog').close();
     if (event.submitter?.value === 'again') startTest(plan);
-    if (event.submitter?.value === 'retry') startTest({ ...plan, pool: [...lastMissed], set: 'retry' });
+    if (event.submitter?.value === 'retry') startTest({ ...plan, pool: [...lastMissed], again: [], set: 'retry' });
 });
 
 for (const control of document.querySelectorAll('#setup [name], #options-dialog [name]')) {
@@ -645,7 +689,7 @@ for (const control of document.querySelectorAll('#setup [name], #options-dialog 
 
     control.addEventListener('change', () => {
         setSetting(control.name, control.value);
-        if (control.name === 'kanaMode') showWeakCount();
+        if (control.name === 'kanaMode') showPractice();
         if (control.name === 'lang') translatePage();
         if (control.name === 'theme') window.setTheme(control.value);
     });

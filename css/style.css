@@ -91,7 +91,10 @@ h1 { line-height: 0; }
 h1 img { width: min(15rem, 70vw); height: auto; }
 
 #setup { display: grid; gap: 1rem; }
-#setup .primary { min-height: 3.25rem; font-size: 1.15rem; }
+#setup .primary { display: grid; min-height: 3.5rem; font-size: 1.15rem; line-height: 1.25; }
+#daily-detail { font-size: .85rem; font-weight: 400; }
+.choose { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: .5rem; }
+.choose > * { min-width: 0; }
 
 fieldset { min-width: 0; padding: 0; border: 0; }
 legend, .field > span { padding: 0; margin-bottom: .35rem; color: var(--muted); font-size: .9rem; }
@@ -252,15 +255,31 @@ dialog dd { min-width: 0; overflow-wrap: anywhere; }
 
 button.danger { background: var(--wrong); border-color: var(--wrong); color: var(--ground); font-weight: 600; }
 
+/* how well a kana is known: colour and a mark */
+#chart-legend { display: flex; flex-wrap: wrap; gap: .25rem 1rem; margin: 0; padding: 0; list-style: none; font-size: .9rem; }
+#chart-tables button { position: relative; }
+#chart-tables :is(.known, .learning, .weak)::after { position: absolute; top: .2rem; right: .3rem; font: 700 .7rem/1 system-ui, sans-serif; }
+#chart-legend li::before { margin-right: .3rem; font-weight: 700; }
+#chart-legend .unasked::before { content: "–"; }
+#chart-tables .known::after, #chart-legend .known::before { content: "✓"; color: var(--right); }
+#chart-tables .learning::after, #chart-legend .learning::before { content: "…"; color: var(--muted); }
+#chart-tables .weak::after, #chart-legend .weak::before { content: "!"; color: var(--wrong); }
+#chart-tables .pressed::after { color: inherit; }
+
+#new-list { display: flex; gap: .375rem; }
+#new-list button { flex: 1 1 0; }
+
 #result-missed { display: grid; gap: .5rem; }
 #missed-list { display: flex; flex-wrap: wrap; gap: .375rem; max-height: 11rem; overflow: auto; }
 
-#missed-list button, .kana-table button {
+#missed-list button, #new-list button, .kana-table button {
     display: flex; flex-direction: column; align-items: center; justify-content: center;
     min-width: 3.5rem; padding: .3rem .2rem;
     font-size: .8rem; line-height: 1.3; font-variant-numeric: tabular-nums;
 }
-#missed-list b, .kana-table b { font-size: 1.4rem; font-weight: 500; line-height: 1.25; white-space: nowrap; }
+#new-list button { min-width: 0; font-size: 1rem; }
+#missed-list b, #new-list b, .kana-table b { font-size: 1.4rem; font-weight: 500; line-height: 1.25; white-space: nowrap; }
+#new-list b { font-size: 1.75rem; }
 
 dialog.wide { width: min(34rem, calc(100vw - 1rem)); padding-bottom: 0; scroll-padding-bottom: 7rem; }
 #stats-kana, #stats-tables, #chart-tables { display: grid; gap: 1.25rem; }
@@ -272,11 +291,11 @@ dialog.wide { width: min(34rem, calc(100vw - 1rem)); padding-bottom: 0; scroll-p
 .hint { color: var(--muted); font-size: .9rem; }
 .kana-table { display: grid; grid-template-columns: repeat(var(--columns), 1fr); gap: .375rem; }
 .kana-table button { min-width: 0; }
-.kana-table .unasked { background: none; color: var(--muted); }
+#stats-tables .unasked { background: none; color: var(--muted); }
 .kana-table .weak { border: 2px solid var(--wrong); }
-.kana-table .weak span:last-child { color: var(--wrong); font-weight: 700; }
-.kana-table .good { border-color: var(--right); }
-.kana-table .good span:last-child { color: var(--right); font-weight: 600; }
+#stats-tables .weak span:last-child { color: var(--wrong); font-weight: 700; }
+.kana-table .known { border-color: var(--right); }
+#stats-tables .known span:last-child { color: var(--right); font-weight: 600; }
 
 #tests-list { display: grid; margin: 0; padding: 0; list-style: none; }
 #tests-list li { display: grid; grid-template-columns: 3.5rem 1fr; column-gap: .75rem; padding: .6rem 0; border-top: 1px solid var(--line); }

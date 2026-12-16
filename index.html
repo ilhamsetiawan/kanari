@@ -46,9 +46,12 @@
       </div>
     </fieldset>
 
-    <label class="field"><span data-i18n="kanaSet"></span><select name="kanaSet"></select></label>
+    <button type="button" id="start-daily" class="primary"><span data-i18n="daily"></span><small id="daily-detail"></small></button>
 
-    <button class="primary" type="submit" data-i18n="start"></button>
+    <div class="choose">
+      <label class="field"><span data-i18n="kanaSet"></span><select name="kanaSet"></select></label>
+      <button type="submit" data-i18n="start"></button>
+    </div>
     <button type="button" id="start-weak" hidden></button>
   </form>
 
@@ -133,6 +136,18 @@
   </form>
 </dialog>
 
+<dialog id="new-dialog" aria-labelledby="new-title">
+  <form method="dialog">
+    <h2 id="new-title" data-i18n="newKana"></h2>
+    <p data-i18n="newHint"></p>
+    <div id="new-list"></div>
+    <div class="actions">
+      <button value="cancel" data-i18n="cancel"></button>
+      <button value="start" class="primary" autofocus data-i18n="start"></button>
+    </div>
+  </form>
+</dialog>
+
 <dialog id="stop-dialog" aria-labelledby="stop-title">
   <form method="dialog">
     <h2 id="stop-title" data-i18n="stopQuestion"></h2>
@@ -173,6 +188,7 @@
       <label><input type="radio" name="chartView" value="katakana"><span data-i18n="katakana"></span></label>
       <label><input type="radio" name="chartView" value="both"><span data-i18n="both"></span></label>
     </div>
+    <ul id="chart-legend"></ul>
     <div id="chart-tables"></div>
     <div class="footer">
       <p id="chart-detail" role="status"></p>
@@ -222,7 +238,7 @@
 <dialog id="about-dialog" aria-labelledby="about-title">
   <form method="dialog">
     <h2 id="about-title" tabindex="-1" autofocus>Kanatest</h2>
-    <p id="about-version"><span data-i18n="version"></span> 0.3.0</p>
+    <p id="about-version"><span data-i18n="version"></span> 0.4.0</p>
     <p data-i18n="aboutText"></p>
     <h3 data-i18n="credits"></h3>
     <dl>
@@ -232,7 +248,7 @@
       <div><dt data-i18n="creditArt"></dt><dd>Maja Kocoń, Piotr Mąka</dd></div>
       <div><dt data-i18n="creditVoice"></dt><dd>HTS Voice “Mei” © 2009-2013 Nagoya Institute of Technology, MMDAgent Project Team (<a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>), <a href="https://open-jtalk.sourceforge.net" target="_blank" rel="noopener">Open JTalk</a></dd></div>
     </dl>
-    <p><span data-i18n="license"></span> <a href="COPYING" target="_blank" data-i18n="licenseLink"></a> · <a href="https://github.com/ilhamsetiawan/kanatest-web" target="_blank" rel="noopener" data-i18n="sourceLink"></a></p>
+    <p><span data-i18n="license"></span> <a href="COPYING" target="_blank" data-i18n="licenseLink"></a> · <a href="https://github.com/ilhamsetiawan/kanatest-web" target="_blank" rel="noopener" data-i18n="sourceLink"></a> · <a href="https://github.com/ilhamsetiawan/kanatest-web/issues/new" target="_blank" rel="noopener" data-i18n="feedbackLink"></a></p>
     <div class="shortcuts">
       <h3 data-i18n="shortcuts"></h3>
       <dl>
@@ -240,7 +256,7 @@
         <div><dt><kbd>1</kbd> – <kbd>6</kbd></dt><dd data-i18n="keyNumbers"></dd></div>
         <div><dt><kbd>Space</kbd></dt><dd data-i18n="keySpace"></dd></div>
         <div><dt><kbd>Esc</kbd></dt><dd data-i18n="keyEsc"></dd></div>
-        <div><dt><kbd>C</kbd> <kbd>S</kbd> <kbd>O</kbd> <kbd>A</kbd></dt><dd data-i18n="keyLetters"></dd></div>
+        <div><dt><kbd>D</kbd> <kbd>C</kbd> <kbd>S</kbd> <kbd>O</kbd> <kbd>A</kbd></dt><dd data-i18n="keyLetters"></dd></div>
       </dl>
     </div>
     <div class="actions"><button class="primary" data-i18n="close"></button></div>

@@ -25,7 +25,8 @@ import { TEXTS } from '../js/i18n.js';
 import { KANA, KANA_SETS, KANA_TABLES } from '../js/kana.js';
 import { KATAKANA_OFFSET, MAX_CHOICES, Quiz, normalizeAnswer, questionPool, readings } from '../js/quiz.js';
 import { sanitize } from '../js/settings.js';
-import { addAnswer, knownKana, recentScore, sanitizeStats, weakKana } from '../js/stats.js';
+import { dailyDone, dailyPlan } from '../js/daily.js';
+import { addAnswer, dayNumber, kanaLevel, knownKana, recentScore, sanitizeStats, weakKana } from '../js/stats.js';
 import { generate } from '../tools/update-sw.js';
 
 const sorted = (list) => [...list].sort((a, b) => a - b);
@@ -193,6 +194,74 @@ test('weak kana: worst first, by kind, forgotten after enough right answers', ()
     assert.equal(recentScore(stats, 50), null);
 });
 
+test('a second round never repeats the question just asked', () => {
+    for (let i = 0; i < 50; i++) {
+        const quiz = quizOf({ again: [0, 1, 2] });
+        assert.equal(quiz.total, 6);
+        assert.notEqual(quiz.questions[2], quiz.questions[3]);
+    }
+});
+
+test('a kana is known after three right answers, not after one', () => {
+    const stats = sanitizeStats(null);
+    const levels = [true, true, true, false].map((correct) => {
+        addAnswer(stats, 0, correct);
+        return kanaLevel(stats, 0);
+    });
+    assert.deepEqual([kanaLevel(stats, 1), ...levels], ['unasked', 'learning', 'learning', 'known', 'weak']);
+});
+
+test('daily practice: starts with five new kana, asked twice', () => {
+    const plan = dailyPlan(sanitizeStats(null), 'katakana');
+    assert.deepEqual(plan.fresh, [0, 1, 2, 3, 4].map((kana) => kana + KATAKANA_OFFSET));
+    assert.deepEqual([plan.pool, plan.again], [plan.fresh, plan.fresh]);
+    assert.ok(plan.choicePool.length >= MAX_CHOICES);
+});
+
+test('daily practice: weak first, then the most overdue', () => {
+    const stats = sanitizeStats(null);
+    for (let kana = 0; kana < 104; kana++) addAnswer(stats, kana, true, 100);       /* due after 1 day */
+    addAnswer(stats, 7, false, 110);
+    for (let i = 0; i < 4; i++) addAnswer(stats, 8, true, 100);                     /* due after 14 days */
+    for (let kana = 20; kana < 38; kana++) addAnswer(stats, kana, true, 80);        /* due after 2 days, 30 ago */
+    const { pool, fresh } = dailyPlan(stats, 'hiragana', 110);
+    assert.equal(fresh.length, 0);
+    assert.equal(pool.length, 20);
+    assert.equal(pool[0], 7);
+    assert.ok(!pool.includes(8));
+    for (let kana = 20; kana < 38; kana++) assert.ok(pool.includes(kana), `kana ${kana}`);
+});
+
+test('daily practice: no new kana while many are weak', () => {
+    const stats = sanitizeStats(null);
+    for (let kana = 0; kana < 10; kana++) addAnswer(stats, kana, false);
+    const { pool, fresh } = dailyPlan(stats, 'hiragana');
+    assert.deepEqual([pool.length, fresh.length], [10, 0]);
+});
+
+test('someone who practises every day learns all kana', () => {
+    for (const kanaMode of ['hiragana', 'mixed']) {
+        const stats = sanitizeStats(null);
+        const all = questionPool(KANA_SETS[0].kanas, kanaMode);
+        let day = 100;
+        for (; all.some((number) => kanaLevel(stats, number) !== 'known') && day < 300; day++) {
+            const plan = dailyPlan(stats, kanaMode, day);
+            const asked = [...plan.pool, ...plan.again];
+            assert.ok(asked.length <= 20);
+            asked.forEach((number) => addAnswer(stats, number, true, day));
+        }
+        assert.ok(day - 100 < all.length / 5 + 15, `${kanaMode}: ${day - 100} days`);
+    }
+});
+
+test('daily practice is done until midnight, for each kind of kana', () => {
+    const date = new Date(2026, 11, 16, 23, 59);
+    const stats = { kana: {}, tests: [{ date: date.getTime(), set: 'daily', kanaMode: 'hiragana' }] };
+    assert.ok(dailyDone(stats, 'hiragana', dayNumber(new Date(2026, 11, 16, 0, 0))));
+    assert.ok(!dailyDone(stats, 'katakana', dayNumber(date)));
+    assert.ok(!dailyDone(stats, 'hiragana', dayNumber(new Date(2026, 11, 17, 0, 0))));
+});
+
 test('damaged statistics are dropped, good ones kept', () => {
     const good = { date: 1, set: '0', kanaMode: 'mixed', testMode: 'normal', total: 5, right: 4, seconds: 9 };
     const stats = sanitizeStats({
@@ -200,6 +269,7 @@ test('damaged statistics are dropped, good ones kept', () => {
         tests: [good, null, { ...good, total: 0 }, { ...good, right: 9 }, { ...good, kanaMode: undefined }, 'x'],
     });
     assert.deepEqual(Object.keys(stats.kana), ['5', '1005']);
+    assert.deepEqual(stats.kana[5], [3, 2, '110', 0]);      /* stored before 0.4.0 */
     assert.deepEqual(stats.tests, [good]);
     for (const junk of [null, 1, 'x', [], { kana: 1, tests: 1 }]) {
         assert.deepEqual(sanitizeStats(junk), { kana: {}, tests: [] });
