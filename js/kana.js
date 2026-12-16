@@ -18,7 +18,7 @@
  */
 
 /* romaji | hiragana | katakana. The index is also the clip number in
- * assets/kana/NNN.wav. Several accepted readings are separated by commas. */
+ * assets/kana/NNN.mp3. Several accepted readings are separated by commas. */
 export const KANA = [
     ['a', 'あ', 'ア'], ['i', 'い', 'イ'], ['u', 'う', 'ウ'],
     ['e', 'え', 'エ'], ['o', 'お', 'オ'], ['ka', 'か', 'カ'],

@@ -25,6 +25,7 @@ import { TEXTS } from '../js/i18n.js';
 import { KANA, KANA_SETS } from '../js/kana.js';
 import { KATAKANA_OFFSET, MAX_CHOICES, Quiz, normalizeAnswer, readings } from '../js/quiz.js';
 import { sanitize } from '../js/settings.js';
+import { generate } from '../tools/update-sw.js';
 
 const sorted = (list) => [...list].sort((a, b) => a - b);
 const quizOf = (options) => new Quiz({ kanas: [0, 1, 2], kanaMode: 'hiragana', repeat: 'none', ...options });
@@ -49,7 +50,7 @@ test('there are 104 kana, 14 sets and a clip for every kana', () => {
     assert.equal(KANA_SETS.length, 14);
     assert.equal(KANA_SETS[0].kanas.length, 104);
     KANA.forEach((_, i) => {
-        const clip = new URL(`../assets/kana/${String(i).padStart(3, '0')}.wav`, import.meta.url);
+        const clip = new URL(`../assets/kana/${String(i).padStart(3, '0')}.mp3`, import.meta.url);
         assert.ok(existsSync(clip), clip.href);
     });
 });
@@ -134,6 +135,11 @@ test('both languages have the same texts, and the page uses no others', () => {
     for (const [, key] of html.matchAll(/data-i18n(?:-label)?="([^"]+)"/g)) {
         assert.ok(key in TEXTS.en, key);
     }
+});
+
+test('sw.js is up to date (if not: npm run build)', () => {
+    const worker = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
+    assert.equal(worker, generate(worker));
 });
 
 test('damaged stored options fall back to the defaults', () => {

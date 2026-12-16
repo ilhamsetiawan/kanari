@@ -437,4 +437,31 @@ if (window.visualViewport) {
     fitViewport();
 }
 
+/*--------------------------------------------------------------------*/
+/* Offline use, see sw.js. Off on localhost, where it would hide edits;
+ * open /?sw there to try it. */
+
+async function registerWorker() {
+    const local = ['localhost', '127.0.0.1'].includes(location.hostname);
+    if (!('serviceWorker' in navigator) || (local && !location.search.includes('sw'))) return;
+
+    /* A new version has taken over: show it, but never interrupt anything. */
+    let hadWorker = Boolean(navigator.serviceWorker.controller);
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (hadWorker && !quiz && !document.querySelector('dialog[open]')) location.reload();
+        hadWorker = true;
+    });
+
+    try {
+        const registration = await navigator.serviceWorker.register('sw.js');
+        /* an installed program may stay open for days without a page load */
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden) registration.update().catch(() => {});
+        });
+    } catch {
+        /* works without, just not offline */
+    }
+}
+
 translatePage();
+registerWorker();

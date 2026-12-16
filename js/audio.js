@@ -21,8 +21,8 @@
  * (no Web Audio, missing clip, blocked playback) just means silence. */
 
 const base = new URL('../assets/', import.meta.url);
-const effectUrl = (name) => new URL(`sounds/${name}.wav`, base).href;
-const kanaUrl = (index) => new URL(`kana/${String(index).padStart(3, '0')}.wav`, base).href;
+const effectUrl = (name) => new URL(`sounds/${name}.mp3`, base).href;
+const kanaUrl = (index) => new URL(`kana/${String(index).padStart(3, '0')}.mp3`, base).href;
 
 let context = null;
 const buffers = new Map();              /* url -> Promise<AudioBuffer | null> */
