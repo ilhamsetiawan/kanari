@@ -31,6 +31,19 @@ export const isKatakana = (number) => number >= KATAKANA_OFFSET;
 export const kanaSign = (number) => KANA[kanaIndex(number)][isKatakana(number) ? 2 : 1];
 export const readings = (number) => KANA[kanaIndex(number)][0].split(',');
 
+/* へ and ヘ look the same in most fonts. */
+const HE = KANA.findIndex(([, hiragana]) => hiragana === 'へ');
+
+/* Would this wrong choice be just as good an answer? So for じ and ぢ, both
+ * "ji". The same sound in the other script is fine: the question names it. */
+function isRival(choice, answer) {
+    if (choice === answer) return false;
+    if (isKatakana(choice) !== isKatakana(answer)) {
+        return kanaIndex(choice) === HE && kanaIndex(answer) === HE;
+    }
+    return readings(choice).some((reading) => readings(answer).includes(reading));
+}
+
 /* Phone keyboards like to add capitals and trailing spaces; Japanese ones
  * may produce full-width letters. None of that makes an answer wrong. */
 export const normalizeAnswer = (text) =>
@@ -135,10 +148,9 @@ export class Quiz {
 
     /* Reverse mode: up to MAX_CHOICES distinct kana, the right one included. */
     choices() {
-        const picked = shuffle(this.choicePool, this.random).slice(0, MAX_CHOICES);
-        if (!picked.includes(this.current)) {
-            picked[Math.floor(this.random() * picked.length)] = this.current;
-        }
-        return picked;
+        const others = this.choicePool.filter((number) =>
+            number !== this.current && !isRival(number, this.current));
+        const picked = shuffle(others, this.random).slice(0, MAX_CHOICES - 1);
+        return shuffle([this.current, ...picked], this.random);
     }
 }

@@ -40,7 +40,9 @@ const source = new URL('../../kanatest/src/test.c', import.meta.url);
 test('kana table and sets match the desktop program', { skip: !existsSync(source) }, () => {
     const c = readFileSync(source, 'utf8');
     const table = c.split('gchar *kana_signs[] = {')[1].split('};')[0].replace(/\/\*[\s\S]*?\*\//g, '');
-    assert.deepEqual(KANA.flat(), [...table.matchAll(/"([^"]*)"/g)].map((m) => m[1]));
+    /* the web version also accepts "o" for を, as it is pronounced */
+    const expected = [...table.matchAll(/"([^"]*)"/g)].map((m) => (m[1] === 'wo' ? 'wo,o' : m[1]));
+    assert.deepEqual(KANA.flat(), expected);
 
     for (let i = 1; i < KANA_SETS.length; i++) {
         const set = c.split(`kana_signs_set_${i}_idx[] = {`)[1].split('};')[0].replace(/\/\*[\s\S]*?\*\//g, '');
@@ -130,6 +132,33 @@ test('choices are distinct and always include the answer', () => {
             } while (quiz.advance());
         }
     }
+});
+
+test('no wrong choice is as good as the answer', () => {
+    const kana = (sign) => KANA.findIndex((entry) => entry.includes(sign));
+    const all = questionPool(KANA_SETS[0].kanas, 'mixed');
+    const katakana = (sign) => kana(sign) + KATAKANA_OFFSET;
+    for (const [one, other] of [['じ', 'ぢ'], ['ず', 'づ'], ['お', 'を']].flatMap(([a, b]) =>
+        [[kana(a), kana(b)], [katakana(a), katakana(b)]]).concat([[kana('へ'), katakana('へ')]])) {
+        for (const [asked, rival] of [[one, other], [other, one]]) {
+            /* few enough that every allowed choice is shown */
+            const choicePool = [asked, rival, kana('か'), kana('き')];
+            const choices = new Quiz({ pool: [asked], choicePool, repeat: 'none' }).choices();
+            assert.deepEqual(sorted(choices), sorted([asked, kana('か'), kana('き')]));
+        }
+    }
+    assert.equal(new Quiz({ pool: [kana('じ')], choicePool: all, repeat: 'none' }).choices().length, MAX_CHOICES);
+});
+
+test('を can be typed as wo or o', () => {
+    const wo = KANA.findIndex(([, hiragana]) => hiragana === 'を');
+    for (const text of ['wo', 'o']) assert.equal(quizOf({ kanas: [wo] }).answerText(text), true, text);
+});
+
+test('は and へ do not sound like わ and え', () => {
+    const clip = (index) => readFileSync(new URL(`../assets/kana/${String(index).padStart(3, '0')}.mp3`, import.meta.url));
+    assert.ok(!clip(25).equals(clip(43)));
+    assert.ok(!clip(28).equals(clip(3)));
 });
 
 test('both languages have the same texts, and the page uses no others', () => {

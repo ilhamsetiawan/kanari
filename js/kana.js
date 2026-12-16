@@ -18,7 +18,8 @@
  */
 
 /* romaji | hiragana | katakana. The index is also the clip number in
- * assets/kana/NNN.mp3. Several accepted readings are separated by commas. */
+ * assets/kana/NNN.mp3, and the key of the stored statistics: add new kana only
+ * at the end. Several accepted readings are separated by commas. */
 export const KANA = [
     ['a', 'あ', 'ア'], ['i', 'い', 'イ'], ['u', 'う', 'ウ'],
     ['e', 'え', 'エ'], ['o', 'お', 'オ'], ['ka', 'か', 'カ'],
@@ -34,7 +35,7 @@ export const KANA = [
     ['me', 'め', 'メ'], ['mo', 'も', 'モ'], ['ya', 'や', 'ヤ'],
     ['yu', 'ゆ', 'ユ'], ['yo', 'よ', 'ヨ'], ['ra', 'ら', 'ラ'],
     ['ri', 'り', 'リ'], ['ru', 'る', 'ル'], ['re', 'れ', 'レ'],
-    ['ro', 'ろ', 'ロ'], ['wa', 'わ', 'ワ'], ['wo', 'を', 'ヲ'],
+    ['ro', 'ろ', 'ロ'], ['wa', 'わ', 'ワ'], ['wo,o', 'を', 'ヲ'],
     ['n', 'ん', 'ン'], ['ga', 'が', 'ガ'], ['gi', 'ぎ', 'ギ'],
     ['gu', 'ぐ', 'グ'], ['ge', 'げ', 'ゲ'], ['go', 'ご', 'ゴ'],
     ['za', 'ざ', 'ザ'], ['ji', 'じ', 'ジ'], ['zu', 'ず', 'ズ'],
