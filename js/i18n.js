@@ -140,7 +140,7 @@ export const TEXTS = {
         mixed: 'Campuran',
         direction: 'Jenis soal',
         normal: 'Ketik bacaannya',
-        reverse: 'Pilih kananya',
+        reverse: 'Pilih kana',
         kanaSet: 'Kelompok kana',
         'All kanas': 'Semua kana',
         'Basic kanas': 'Kana dasar',
