@@ -130,6 +130,8 @@ function showQuestion() {
     } else {
         showSign(readings(number).join(', '), false);
         $('reading').textContent = t(isKatakana(number) ? 'katakana' : 'hiragana');
+        /* keyboard users stay at the same place among the choices */
+        const focused = [...$('choices').children].indexOf(document.activeElement);
         $('choices').replaceChildren(...quiz.choices().map((choice) => {
             const button = document.createElement('button');
             button.type = 'button';
@@ -138,6 +140,7 @@ function showQuestion() {
             button.dataset.number = choice;
             return button;
         }));
+        $('choices').children[focused]?.focus({ preventScroll: true });
     }
 }
 
@@ -180,6 +183,8 @@ function startTest(newPlan) {
 
     $('home').hidden = true;
     $('quiz').hidden = false;
+    $('quiz').dataset.mode = settings.testMode;
+    if (!history.state?.test) history.pushState({ test: true }, '');
     $('answer-form').hidden = settings.testMode !== 'normal';
     $('choices').hidden = settings.testMode === 'normal';
 
@@ -195,6 +200,7 @@ function endTest(withSummary) {
     clearTimeout(voiceTimer);
     clock.stop();
     quiz = null;
+    if (history.state?.test) history.back();
     $('answer').blur();
     $('quiz').hidden = true;
     $('home').hidden = false;
@@ -207,7 +213,7 @@ function endTest(withSummary) {
     }
 
     const [minutes, seconds] = minSec();
-    $('result-ratio').textContent = `${Math.round(right / answered * 100)}%`;
+    $('result-ratio').textContent = percent(right / answered);
     $('result-total').textContent = answered;
     $('result-right').textContent = right;
     $('result-wrong').textContent = wrong;
@@ -388,6 +394,15 @@ $('choices').addEventListener('click', (event) => {
 $('stop').addEventListener('click', () => openDialog('stop-dialog'));
 $('replay').addEventListener('click', replay);
 
+/* The back button (or gesture) during a test asks before stopping it. The
+ * test has a history entry of its own for this, see startTest. */
+if (history.state?.test) history.replaceState(null, '');    /* reloaded during a test */
+window.addEventListener('popstate', () => {
+    if (!quiz) return;
+    history.pushState({ test: true }, '');
+    if ($('stop-dialog').open) $('stop-dialog').close(); else openDialog('stop-dialog');
+});
+
 document.addEventListener('keydown', (event) => {
     const { key, target } = event;
 
@@ -426,6 +441,9 @@ document.addEventListener('keydown', (event) => {
     if (key === 'Escape') {
         event.preventDefault();
         if ($('answer').value) $('answer').value = ''; else openDialog('stop-dialog');
+    } else if (settings.testMode === 'reverse' && /^[1-6]$/.test(key)) {
+        const button = $('choices').children[key - 1];
+        if (button && !event.repeat) submitChoice(button);
     } else if (settings.testMode === 'normal' && key.length === 1 && target !== $('answer')) {
         $('answer').focus();            /* typing always lands in the answer */
     }
@@ -434,7 +452,8 @@ document.addEventListener('keydown', (event) => {
 /*--------------------------------------------------------------------*/
 /* statistics */
 
-const percent = (share) => `${Math.round(share * 100)}%`;
+/* 100% only for a perfect result, not for 207 out of 208 */
+const percent = (share) => `${share < 1 ? Math.min(99, Math.round(share * 100)) : 100}%`;
 
 function showWeakCount() {
     const count = weakKana(loadStats(), settings.kanaMode).length;

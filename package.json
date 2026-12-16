@@ -1,13 +1,14 @@
 {
   "name": "kanatest-web",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
-  "description": "Unofficial web port of Kanatest, a Japanese kana flashcard tool",
+  "description": "Japanese kana flashcards for the browser, based on Kanatest by Tomasz Mąka",
   "license": "GPL-2.0-or-later",
   "type": "module",
   "scripts": {
     "start": "python3 -m http.server 8000",
     "build": "node tools/update-sw.js",
-    "test": "node --test"
+    "test": "node --test",
+    "test:browser": "node tests/browser.js"
   }
 }

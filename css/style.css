@@ -180,9 +180,23 @@ button.icon { flex: none; width: 2.75rem; padding: 0; display: grid; place-items
 #answer::placeholder { color: var(--muted); opacity: .7; }
 
 #choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; }
-#choices button { min-height: clamp(3.25rem, 14vh, 6rem); padding: 0; font-size: 2rem; line-height: 1; }
+#choices button { position: relative; min-height: clamp(3.25rem, 15vh, 7rem); padding: 0; font-size: 2.25rem; line-height: 1; }
+/* the number key for each choice, where there is likely a keyboard */
+@media (hover: hover) and (pointer: fine) {
+    #choices { counter-reset: choice; }
+    #choices button::before {
+        counter-increment: choice; content: counter(choice) / "";
+        position: absolute; top: .4rem; left: .55rem;
+        color: var(--muted); font: .8rem/1 system-ui, sans-serif;
+    }
+}
 #choices .right { border: 3px solid var(--right); color: var(--right); }
 #choices .wrong { border: 3px solid var(--wrong); color: var(--wrong); text-decoration: line-through; }
+
+/* Picking the kana needs no keyboard, so there is room to spare on a phone:
+ * keep question and choices together in the middle. */
+#quiz[data-mode=reverse]:not(.flat) #stage { flex: 0 1 11rem; margin-top: auto; }
+#quiz[data-mode=reverse]:not(.flat) #feedback { order: 1; min-height: 2.9em; margin-bottom: auto; }
 
 /* Hardly any height left: kana on the left, everything else on the right. */
 #quiz.flat {
@@ -202,6 +216,7 @@ button.icon { flex: none; width: 2.75rem; padding: 0; display: grid; place-items
 @media (min-width: 48rem) and (min-height: 48rem) {
     #quiz { justify-content: center; }
     #stage { flex: 0 1 27rem; }
+    #quiz[data-mode=reverse] #stage { flex-basis: 16rem; }
 }
 
 /* ---- dialogs ---- */
@@ -218,6 +233,7 @@ dialog {
 }
 dialog::backdrop { background: rgb(10 18 13 / .55); }
 dialog form { display: grid; gap: 1rem; }
+#about-version { margin-top: -.75rem; color: var(--muted); }
 dialog dl { display: grid; gap: .5rem; }
 dialog dl > div { display: grid; grid-template-columns: 8.5rem 1fr; gap: .75rem; }
 dialog dt { color: var(--muted); }

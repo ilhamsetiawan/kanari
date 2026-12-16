@@ -1,8 +1,10 @@
 # Kanatest Web
 
-An unofficial web port of [Kanatest](https://kanatest.sourceforge.io), the Japanese kana
-flashcard program by Tomasz Mąka. It runs in phone and desktop browsers. There is no
-server part: options stay in the browser.
+Japanese kana flashcards for phone and desktop browsers, made by Ilham Setiawan and based
+on [Kanatest](https://kanatest.sourceforge.io) by Tomasz Mąka. This is not an official
+release by the original author. Try it at <https://kana.ilhamset.id>.
+
+There is no server part: options and statistics stay in the browser.
 
 ## Run
 
@@ -16,7 +18,8 @@ Then open <http://localhost:8000>. To try it on a phone in the same network, ope
 
 ## Test
 
-    node --test
+    node --test             # quiz logic, data, texts
+    npm run test:browser    # the page itself, in headless Firefox
 
 ## After changing a file
 
