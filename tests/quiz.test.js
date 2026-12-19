@@ -309,8 +309,7 @@ test('statistics and options stored under the old name are still read', () => {
 test('the old name appears only in the credits', () => {
     const read = (file) => readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
     const page = read('index.html').replace(/<!--[\s\S]*?-->/g, '')
-        .replace(/.*data-i18n="creditOriginal".*/, '')
-        .replaceAll('github.com/ilhamsetiawan/kanatest-web', '');
+        .replace(/.*data-i18n="creditOriginal".*/, '');
     assert.doesNotMatch(page, /kanatest/i);
     assert.doesNotMatch(read('manifest.webmanifest'), /kanatest/i);
     for (const texts of Object.values(TEXTS)) {
