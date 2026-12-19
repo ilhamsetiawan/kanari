@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  Kanatest Web - unofficial web port of Kanatest
+  Kanari - kana practice for the browser, based on Kanatest
   Copyright (C) 2001-2004, 2006 Tomasz Maka <pasp@users.sourceforge.net>
   Copyright (C) 2026 Ilham Setiawan (December 2026: ported to the browser)
   Licensed under the GNU GPL, version 2 or (at your option) any later version; see COPYING.
@@ -8,13 +8,13 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Kanatest</title>
+<title>Kanari</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="description" content="Japanese kana flashcards: practise hiragana and katakana in the browser.">
 <meta name="theme-color" content="#e9ecdc">
 <script src="js/theme.js"></script>
-<link rel="icon" href="assets/icons/kanatest.svg" type="image/svg+xml">
-<link rel="icon" href="assets/icons/kanatest.png" type="image/png" sizes="48x48">
+<link rel="icon" href="assets/icons/kanari.svg" type="image/svg+xml">
+<link rel="icon" href="assets/icons/kanari.png" type="image/png" sizes="48x48">
 <link rel="apple-touch-icon" href="assets/icons/app-180.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="css/style.css">
@@ -24,11 +24,26 @@
 
 <main id="home">
   <header>
-    <h1><img src="assets/logo.webp" alt="Kanatest" width="370" height="256"></h1>
+    <h1>
+      <svg viewBox="0 0 590 128" role="img" aria-label="Kanari">
+        <g transform="scale(.42) translate(-82 -111)">
+        <path d="M380 196l58 30-58 34z" fill="#e8842c"/>
+        <path d="M250 112a146 146 0 1 1-62 278c-30 18-66 24-104 20 26-20 38-44 40-76A146 146 0 0 1 250 112z" fill="#f5c832"/>
+        <circle cx="346" cy="202" r="14" fill="#1d2a22"/>
+        <path d="M152 240c44-8 84-14 104-12 22 2 26 20 22 48-4 32-12 60-26 72-10 8-22 4-36-6M216 180c-8 60-28 118-58 162M300 246c16 14 28 32 34 54" fill="none" stroke="#2f5a43" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/>
+        </g>
+        <g transform="translate(168 18)" fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M10 10v90M66 10L10 66M30 48l38 52M152 44v56M184 44v56M184 72a28 28 0 0 1 56 0v28M328 44v56M360 44v56M360 72c0-16 8-28 24-28M412 44v56M412 12h.01"/>
+          <circle cx="124" cy="72" r="28"/><circle cx="300" cy="72" r="28"/>
+        </g>
+      </svg>
+    </h1>
     <p data-i18n="tagline"></p>
   </header>
 
   <form id="setup">
+    <button type="button" id="start-daily" class="primary"><span data-i18n="daily"></span><small id="daily-detail"></small></button>
+
     <fieldset>
       <legend data-i18n="kana"></legend>
       <div class="segments">
@@ -45,8 +60,6 @@
         <label><input type="radio" name="testMode" value="reverse"><span><span data-i18n="reverse"></span></span></label>
       </div>
     </fieldset>
-
-    <button type="button" id="start-daily" class="primary"><span data-i18n="daily"></span><small id="daily-detail"></small></button>
 
     <div class="choose">
       <label class="field"><span data-i18n="kanaSet"></span><select name="kanaSet"></select></label>
@@ -237,15 +250,14 @@
 
 <dialog id="about-dialog" aria-labelledby="about-title">
   <form method="dialog">
-    <h2 id="about-title" tabindex="-1" autofocus>Kanatest</h2>
-    <p id="about-version"><span data-i18n="version"></span> 0.4.0</p>
+    <h2 id="about-title" tabindex="-1" autofocus>Kanari</h2>
+    <p id="about-version"><span data-i18n="version"></span> 0.5.0</p>
     <p data-i18n="aboutText"></p>
     <h3 data-i18n="credits"></h3>
     <dl>
       <div><dt data-i18n="creditOriginal"></dt><dd>© 2001-2020 Tomasz Mąka, <a href="https://kanatest.sourceforge.io" target="_blank" rel="noopener">kanatest.sourceforge.io</a></dd></div>
       <div><dt data-i18n="creditPort"></dt><dd>© 2026 Ilham Setiawan</dd></div>
       <div><dt data-i18n="creditReverse"></dt><dd>rhn</dd></div>
-      <div><dt data-i18n="creditArt"></dt><dd>Maja Kocoń, Piotr Mąka</dd></div>
       <div><dt data-i18n="creditVoice"></dt><dd>HTS Voice “Mei” © 2009-2013 Nagoya Institute of Technology, MMDAgent Project Team (<a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>), <a href="https://open-jtalk.sourceforge.net" target="_blank" rel="noopener">Open JTalk</a></dd></div>
     </dl>
     <p><span data-i18n="license"></span> <a href="COPYING" target="_blank" data-i18n="licenseLink"></a> · <a href="https://github.com/ilhamsetiawan/kanatest-web" target="_blank" rel="noopener" data-i18n="sourceLink"></a> · <a href="https://github.com/ilhamsetiawan/kanatest-web/issues/new" target="_blank" rel="noopener" data-i18n="feedbackLink"></a></p>
@@ -263,6 +275,6 @@
   </form>
 </dialog>
 
-<noscript>Kanatest needs JavaScript. / Kanatest membutuhkan JavaScript.</noscript>
+<noscript>Kanari needs JavaScript. / Kanari membutuhkan JavaScript.</noscript>
 </body>
 </html>

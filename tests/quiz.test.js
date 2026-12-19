@@ -1,5 +1,5 @@
 /*
- * Kanatest Web - unofficial web port of Kanatest
+ * Kanari - kana practice for the browser, based on Kanatest
  *
  * Copyright (C) 2001-2004, 2006 Tomasz Maka <pasp@users.sourceforge.net>
  *
@@ -26,7 +26,7 @@ import { KANA, KANA_SETS, KANA_TABLES } from '../js/kana.js';
 import { KATAKANA_OFFSET, MAX_CHOICES, Quiz, normalizeAnswer, questionPool, readings } from '../js/quiz.js';
 import { sanitize } from '../js/settings.js';
 import { dailyDone, dailyPlan } from '../js/daily.js';
-import { addAnswer, dayNumber, kanaLevel, knownKana, recentScore, sanitizeStats, weakKana } from '../js/stats.js';
+import { addAnswer, dayNumber, kanaLevel, knownKana, loadStats, recentScore, sanitizeStats, weakKana } from '../js/stats.js';
 import { generate } from '../tools/update-sw.js';
 
 const sorted = (list) => [...list].sort((a, b) => a - b);
@@ -292,6 +292,32 @@ test('daily practice is done until midnight, for each kind of kana', () => {
     assert.ok(dailyDone(stats, 'hiragana', dayNumber(new Date(2026, 11, 16, 0, 0))));
     assert.ok(!dailyDone(stats, 'katakana', dayNumber(date)));
     assert.ok(!dailyDone(stats, 'hiragana', dayNumber(new Date(2026, 11, 17, 0, 0))));
+});
+
+test('statistics and options stored under the old name are still read', () => {
+    const stored = { 'kanatest.stats': JSON.stringify({ kana: { 5: [3, 2, '110', 20000] }, tests: [] }) };
+    const before = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+    Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: (key) => stored[key] ?? null } });
+    try {
+        assert.deepEqual(loadStats().kana[5], [3, 2, '110', 20000]);
+    } finally {
+        if (before) Object.defineProperty(globalThis, 'localStorage', before); else delete globalThis.localStorage;
+    }
+    assert.match(readFileSync(new URL('../js/settings.js', import.meta.url), 'utf8'), /'kanatest\.settings'/);
+});
+
+test('the old name appears only in the credits', () => {
+    const read = (file) => readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
+    const page = read('index.html').replace(/<!--[\s\S]*?-->/g, '')
+        .replace(/.*data-i18n="creditOriginal".*/, '')
+        .replaceAll('github.com/ilhamsetiawan/kanatest-web', '');
+    assert.doesNotMatch(page, /kanatest/i);
+    assert.doesNotMatch(read('manifest.webmanifest'), /kanatest/i);
+    for (const texts of Object.values(TEXTS)) {
+        for (const [key, text] of Object.entries(texts)) {
+            if (key !== 'aboutText') assert.doesNotMatch(String(text), /kanatest/i, key);
+        }
+    }
 });
 
 test('damaged statistics are dropped, good ones kept', () => {

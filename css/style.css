@@ -1,9 +1,9 @@
 /*
- * Kanatest Web - unofficial web port of Kanatest
+ * Kanari - kana practice for the browser, based on Kanatest
  * Copyright (C) 2026 Ilham Setiawan
  * Licensed under the GNU GPL, version 2 or (at your option) any later version.
  *
- * Colours come from the original logo: bamboo green, ink, scroll brown.
+ * Colours: bamboo green and ink, with the yellow of the canary in the logo.
  */
 
 :root {
@@ -15,6 +15,7 @@
     --muted: #56614f;
     --accent: #2f5a43;
     --on-accent: #f8f9f1;
+    --highlight: #f5c832;       /* on --accent only */
     --right: #2c6b3f;
     --wrong: #a8321f;
     --kana-font: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Noto Sans CJK JP", "Yu Gothic", "Meiryo", sans-serif;
@@ -30,6 +31,7 @@
     --muted: #a9b69f;
     --accent: #b9c77a;
     --on-accent: #16211b;
+    --highlight: #16211b;
     --right: #93d29b;
     --wrong: #ff9b85;
 }
@@ -86,13 +88,13 @@ button:disabled { opacity: .4; cursor: default; }
 }
 
 #home header { text-align: center; }
-#home header p { color: var(--muted); }
+#home header p { margin-top: .5rem; color: var(--muted); }
 h1 { line-height: 0; }
-h1 img { width: min(15rem, 70vw); height: auto; }
+h1 svg { width: min(17rem, 75vw); height: auto; }
 
 #setup { display: grid; gap: 1rem; }
 #setup .primary { display: grid; min-height: 3.5rem; font-size: 1.15rem; line-height: 1.25; }
-#daily-detail { font-size: .85rem; font-weight: 400; }
+#daily-detail { color: var(--highlight); font-size: .85rem; font-weight: 400; }
 .choose { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: .5rem; }
 .choose > * { min-width: 0; }
 
@@ -119,7 +121,7 @@ legend, .field > span { padding: 0; margin-bottom: .35rem; color: var(--muted); 
 
 /* small phones: fit everything without scrolling */
 @media (max-height: 46rem) {
-    h1 img { width: 9rem; }
+    h1 svg { width: 11rem; }
     #home header p { display: none; }
     #home, #setup { gap: .75rem; }
 }

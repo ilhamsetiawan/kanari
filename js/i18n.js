@@ -1,5 +1,5 @@
 /*
- * Kanatest Web - unofficial web port of Kanatest
+ * Kanari - kana practice for the browser, based on Kanatest
  *
  * Copyright (C) 2001-2004, 2006 Tomasz Maka <pasp@users.sourceforge.net>
  *
@@ -21,7 +21,7 @@
 
 export const TEXTS = {
     en: {
-        tagline: 'Japanese kana flashcards',
+        tagline: 'A little kana every day.',
         kana: 'Kana',
         hiragana: 'Hiragana',
         katakana: 'Katakana',
@@ -114,12 +114,11 @@ export const TEXTS = {
         minSec: '{0} min {1} s',
         again: 'Try again',
         version: 'Version',
-        aboutText: 'Kana flashcards for the browser, made by Ilham Setiawan and based on Kanatest by Tomasz Mąka. This is not an official release by the original author.',
+        aboutText: 'Kana flashcards for the browser, made by Ilham Setiawan. It began as Kanatest by Tomasz Mąka.',
         credits: 'Credits',
         creditOriginal: 'Original program',
         creditPort: 'Web port, sounds, pronunciation',
         creditReverse: 'Reverse mode',
-        creditArt: 'Artwork',
         creditVoice: 'Voice',
         license: 'Free software under the GNU GPL, version 2 or later. It comes with no warranty.',
         licenseLink: 'Read the license',
@@ -133,7 +132,7 @@ export const TEXTS = {
         keyLetters: 'Today\'s practice, Kana chart, Statistics, Options, About',
     },
     id: {
-        tagline: 'Kartu latihan kana Jepang',
+        tagline: 'Latihan kana, sedikit tiap hari.',
         kana: 'Kana',
         hiragana: 'Hiragana',
         katakana: 'Katakana',
@@ -226,12 +225,11 @@ export const TEXTS = {
         minSec: '{0} mnt {1} dtk',
         again: 'Coba lagi',
         version: 'Versi',
-        aboutText: 'Kartu latihan kana untuk browser, dibuat oleh Ilham Setiawan berdasarkan program Kanatest karya Tomasz Mąka. Ini bukan rilis resmi dari pembuat aslinya.',
+        aboutText: 'Kartu latihan kana untuk browser, dibuat oleh Ilham Setiawan. Berawal dari Kanatest karya Tomasz Mąka.',
         credits: 'Kredit',
         creditOriginal: 'Program asli',
         creditPort: 'Versi web, suara, pelafalan',
         creditReverse: 'Mode Reverse',
-        creditArt: 'Gambar',
         creditVoice: 'Suara',
         license: 'Perangkat lunak bebas dengan lisensi GNU GPL versi 2 atau lebih baru, tanpa jaminan apa pun.',
         licenseLink: 'Baca lisensi',

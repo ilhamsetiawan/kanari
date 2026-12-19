@@ -1,8 +1,8 @@
-# Kanatest Web
+# Kanari
 
-Japanese kana flashcards for phone and desktop browsers, made by Ilham Setiawan and based
-on [Kanatest](https://kanatest.sourceforge.io) by Tomasz Mąka. This is not an official
-release by the original author. Try it at <https://kana.ilhamset.id>.
+A little kana every day: Japanese kana flashcards for phone and desktop browsers, made by
+Ilham Setiawan. It began as a port of [Kanatest](https://kanatest.sourceforge.io) by
+Tomasz Mąka. Try it at <https://kana.ilhamset.id>.
 
 There is no server part: options and statistics stay in the browser.
 
@@ -63,7 +63,7 @@ ignored, because phone keyboards add them on their own.
 GNU General Public License, version 2 or (at your option) any later version; see `COPYING`.
 
 - Original program: Copyright (C) 2001-2020 Tomasz Mąka and contributors
-- Web port, sound effects and pronunciation: Copyright (C) 2026 Ilham Setiawan
+- Web version, logo, sound effects and pronunciation: Copyright (C) 2026 Ilham Setiawan
 - Pronunciation clips (`assets/kana`): generated with Open JTalk and the HTS voice "Mei",
   (c) Nagoya Institute of Technology / MMDAgent Project Team, licensed under
   [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/); see `assets/kana/CREDITS`
