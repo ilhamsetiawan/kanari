@@ -1,5 +1,5 @@
 /*
- * Kanatest Web - unofficial web port of Kanatest
+ * Kanari - kana practice for the browser, based on Kanatest
  *
  * Copyright (C) 2001-2004, 2006 Tomasz Maka <pasp@users.sourceforge.net>
  *
@@ -21,6 +21,7 @@
 
 import { KANA_SETS } from './kana.js';
 
+/* the old name of the program: changing it would lose what people have stored */
 const STORAGE_KEY = 'kanatest.settings';
 
 const DEFAULTS = {

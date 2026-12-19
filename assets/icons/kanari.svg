@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<title>Kanari</title>
+<rect width="512" height="512" rx="104" fill="#2f5a43"/>
+<g transform="translate(256 256) scale(1.15) translate(-261 -262)">
+<path d="M380 196l58 30-58 34z" fill="#e8842c"/>
+<path d="M250 112a146 146 0 1 1-62 278c-30 18-66 24-104 20 26-20 38-44 40-76A146 146 0 0 1 250 112z" fill="#f5c832"/>
+<circle cx="346" cy="202" r="14" fill="#1d2a22"/>
+<path d="M152 240c44-8 84-14 104-12 22 2 26 20 22 48-4 32-12 60-26 72-10 8-22 4-36-6M216 180c-8 60-28 118-58 162M300 246c16 14 28 32 34 54" fill="none" stroke="#2f5a43" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+</svg>

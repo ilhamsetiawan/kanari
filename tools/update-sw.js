@@ -1,5 +1,5 @@
 /*
- * Kanatest Web - unofficial web port of Kanatest
+ * Kanari - kana practice for the browser, based on Kanatest
  *
  * Copyright (C) 2001-2004, 2006 Tomasz Maka <pasp@users.sourceforge.net>
  *
@@ -32,7 +32,7 @@ const list = (folder) => readdirSync(new URL(`${folder}/`, root)).sort().map((na
 
 const groups = {
     APP: ['index.html', 'manifest.webmanifest', 'COPYING', ...list('css'), ...list('js'),
-        'assets/logo.webp', ...list('assets/icons')],
+        ...list('assets/icons')],
     AUDIO: [...list('assets/sounds'), ...list('assets/kana')].filter((file) => !file.endsWith('CREDITS')),
 };
 

@@ -1,5 +1,5 @@
 /*
- * Kanatest Web - unofficial web port of Kanatest
+ * Kanari - kana practice for the browser, based on Kanatest
  *
  * Copyright (C) 2001-2004, 2006 Tomasz Maka <pasp@users.sourceforge.net>
  *
@@ -30,6 +30,7 @@
 import { KANA } from './kana.js';
 import { KATAKANA_OFFSET, isKatakana } from './quiz.js';
 
+/* the old name of the program: changing it would lose what people have stored */
 const STORAGE_KEY = 'kanatest.stats';
 const MAX_TESTS = 200;
 
